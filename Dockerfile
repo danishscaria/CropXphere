@@ -12,6 +12,7 @@ COPY api/requirements.txt api/requirements.txt
 RUN pip install --no-cache-dir -r api/requirements.txt
 COPY api/ api/
 COPY kb/ kb/
+COPY src/ src/
 COPY --from=web /web/dist web/dist
 RUN useradd --create-home app && mkdir -p api/data && chown app api/data
 USER app

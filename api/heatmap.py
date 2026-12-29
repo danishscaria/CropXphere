@@ -8,7 +8,8 @@ SIZE = 224
 
 
 def to_png_base64(heat: np.ndarray) -> str:
-    heat = np.clip(cv2.resize(heat.astype(np.float32), (SIZE, SIZE)), 0, 1)
+    # Cubic turns the model's coarse 7 x 7 squares into smooth areas.
+    heat = np.clip(cv2.resize(heat.astype(np.float32), (SIZE, SIZE), interpolation=cv2.INTER_CUBIC), 0, 1)
     # Yellow where the model looked a little, red where it looked most.
     bgra = np.zeros((SIZE, SIZE, 4), np.uint8)
     bgra[..., 1] = (230 * (1 - heat)).astype(np.uint8)

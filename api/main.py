@@ -31,11 +31,15 @@ def error(status: int, code: str, message: str) -> JSONResponse:
 
 def create_app(settings: Settings | None = None, model: Model | None = None) -> FastAPI:
     settings = settings or from_env()
-    model = model or load_model()
+    model = model or load_model(settings.model_dir)
     kb = knowledge.load(settings.knowledge_base)
     if found := knowledge.problems(kb):
         # Better no server than one with a wrong dose.
         raise RuntimeError("The advice file has problems:\n" + "\n".join(found))
+    for crop_id, ids in getattr(model, "class_ids", {}).items():
+        if set(ids) != set(kb.class_ids(crop_id)):
+            raise RuntimeError(f"The {crop_id} model knows {sorted(ids)}, but the advice file has {kb.class_ids(crop_id)}")
+    offered = {c.id for c in kb.crops if model.crops is None or c.id in model.crops}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -81,7 +85,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
 
     @app.get("/classes")
     def classes() -> ClassesResponse:
-        return ClassesResponse(sample=model.sample, crops=kb.crops_with_classes())
+        return ClassesResponse(sample=model.sample, crops=[c for c in kb.crops_with_classes() if c.id in offered])
 
     @app.post("/predict", responses={s: {"model": ErrorResponse} for s in (400, 413, 415, 422, 500)})
     def predict(
@@ -93,7 +97,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
     ) -> PredictResponse:
         started = time.perf_counter()
         chosen = kb.crop(crop)
-        if chosen is None:
+        if chosen is None or crop not in offered:
             raise PhotoError(422, "unknown_crop", f"Unknown crop: {crop[:40]!r}")
         if (leaf_x is None) != (leaf_y is None):
             raise PhotoError(422, "invalid_point", "leaf_x and leaf_y go together, and each is from 0 to 1")
@@ -129,7 +133,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
         found = model.predict(photo, kb.class_ids(chosen.id), check, sample_answer if model.sample else None)
         ranked = sorted(found.scores.items(), key=lambda x: -x[1])[:3]
         top_id, confidence = ranked[0]
-        if confidence < model.threshold:
+        if confidence < (found.threshold or model.threshold):
             return PredictResponse(status="uncertain", confidence=round(confidence, 4), **base)  # no guess is sent
 
         disease = kb.disease(top_id)

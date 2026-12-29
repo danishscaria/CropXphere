@@ -36,6 +36,7 @@ phone or browser  ->  FastAPI server (api/)  ->  leaf check -> model -> severity
 | `web/` | The app the farmer sees (React). See [web/README.md](web/README.md) |
 | `api/` | The server (FastAPI) and the database |
 | `kb/` | The advice file and its checker |
+| `src/` | The disease model and Grad-CAM. The rest of the training code is still to come |
 | `docs/` | [The format](docs/api-contract.md) the app and server use to talk |
 
 ## Useful commands
@@ -51,6 +52,16 @@ phone or browser  ->  FastAPI server (api/)  ->  leaf check -> model -> severity
 | `python -m api.make_samples` | Updates the saved sample answers after changing the format or the advice file |
 
 While the server runs, http://localhost:8000/docs lets you try each address by hand.
+
+## Add the trained model
+
+1. Copy the finished training run (`config.yaml`, `class_index.json`, `best.pt`) to `models/banana/`, or `models/mango/` for mango.
+2. Add `temperature.json` and `threshold.json`, both found with the validation photos. Without them the server still runs, but warns that the confidence isn't reliable.
+3. Run `pip install -r api/requirements-model.txt` and start the server again.
+
+The sample notice disappears, the heatmap becomes real Grad-CAM, and only crops with a trained model are offered. The Docker image needs the same packages and a `COPY models/ models/` line.
+
+To make heatmaps for the report: `python -m src.gradcam models/banana photo1.jpg photo2.jpg --out heatmaps.png`.
 
 ## Add reviewed advice
 
