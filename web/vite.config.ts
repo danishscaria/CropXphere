@@ -3,6 +3,8 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import { defineConfig } from 'vitest/config';
 
+const SERVER = 'http://127.0.0.1:8000';
+
 // `vite build --mode onefile` packs everything into one HTML file, for sharing a preview.
 export default defineConfig(({ mode }) => {
   const oneFile = mode === 'onefile';
@@ -14,7 +16,10 @@ export default defineConfig(({ mode }) => {
         : VitePWA({
             registerType: 'autoUpdate',
             includeAssets: ['icon.svg', 'apple-touch-icon.png'],
-            workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'] },
+            workbox: {
+              globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+              navigateFallbackDenylist: [/^\/(docs|health|classes)/],
+            },
             manifest: {
               name: 'CropXphere',
               short_name: 'CropXphere',
@@ -32,6 +37,8 @@ export default defineConfig(({ mode }) => {
           }),
     ],
     build: oneFile ? { outDir: 'dist-preview', copyPublicDir: false } : {},
-    test: { environment: 'jsdom', include: ['tests/**/*.test.{ts,tsx}'] },
+    // `npm run dev` passes these addresses on to the server started with `python start.py`.
+    server: { proxy: { '/health': SERVER, '/classes': SERVER, '/predict': SERVER } },
+    test: { environment: 'jsdom', env: { VITE_NO_SERVER: '1' }, include: ['tests/**/*.test.{ts,tsx}'] },
   };
 });

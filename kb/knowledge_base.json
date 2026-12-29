@@ -1,0 +1,308 @@
+{
+  "crops": [
+    {
+      "id": "banana",
+      "name": {
+        "en": "Banana",
+        "ml": "വാഴ"
+      }
+    },
+    {
+      "id": "mango",
+      "name": {
+        "en": "Mango",
+        "ml": "മാവ്"
+      }
+    }
+  ],
+  "classes": {
+    "banana_cordana": {
+      "crop": "banana",
+      "name": {
+        "en": "Cordana leaf spot",
+        "ml": "കോർഡാന ഇലപ്പുള്ളി"
+      },
+      "cause_type": "fungal",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "banana_healthy": {
+      "crop": "banana",
+      "name": {
+        "en": "Healthy leaf",
+        "ml": "ആരോഗ്യമുള്ള ഇല"
+      },
+      "cause_type": "none",
+      "advice": null
+    },
+    "banana_pestalotiopsis": {
+      "crop": "banana",
+      "name": {
+        "en": "Pestalotiopsis leaf blight",
+        "ml": "പെസ്റ്റലോഷിയോപ്സിസ് ഇലകരിച്ചിൽ"
+      },
+      "cause_type": "fungal",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "banana_sigatoka": {
+      "crop": "banana",
+      "name": {
+        "en": "Sigatoka leaf spot",
+        "ml": "സിഗറ്റോക്ക ഇലപ്പുള്ളി"
+      },
+      "cause_type": "fungal",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "mango_anthracnose": {
+      "crop": "mango",
+      "name": {
+        "en": "Anthracnose",
+        "ml": "ആന്ത്രാക്നോസ്"
+      },
+      "cause_type": "fungal",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "mango_bacterial_canker": {
+      "crop": "mango",
+      "name": {
+        "en": "Bacterial canker",
+        "ml": "ബാക്ടീരിയൽ കാങ്കർ"
+      },
+      "cause_type": "bacterial",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "mango_cutting_weevil": {
+      "crop": "mango",
+      "name": {
+        "en": "Cutting weevil",
+        "ml": "കട്ടിങ് വീവിൽ"
+      },
+      "cause_type": "pest",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "mango_die_back": {
+      "crop": "mango",
+      "name": {
+        "en": "Die back",
+        "ml": "ഡൈ ബാക്ക്"
+      },
+      "cause_type": "fungal",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "mango_gall_midge": {
+      "crop": "mango",
+      "name": {
+        "en": "Gall midge",
+        "ml": "ഗാൾ മിഡ്ജ്"
+      },
+      "cause_type": "pest",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "mango_healthy": {
+      "crop": "mango",
+      "name": {
+        "en": "Healthy leaf",
+        "ml": "ആരോഗ്യമുള്ള ഇല"
+      },
+      "cause_type": "none",
+      "advice": null
+    },
+    "mango_powdery_mildew": {
+      "crop": "mango",
+      "name": {
+        "en": "Powdery mildew",
+        "ml": "പൗഡറി മിൽഡ്യൂ"
+      },
+      "cause_type": "fungal",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    },
+    "mango_sooty_mould": {
+      "crop": "mango",
+      "name": {
+        "en": "Sooty mould",
+        "ml": "സൂട്ടി മോൾഡ്"
+      },
+      "cause_type": "fungal",
+      "advice": {
+        "organic": [],
+        "chemical": [],
+        "safety": [
+          {
+            "en": "Wear gloves, a mask and full-sleeve clothes while spraying.",
+            "ml": "സ്പ്രേ ചെയ്യുമ്പോൾ കയ്യുറ, മാസ്ക്, നീളക്കൈ വസ്ത്രം എന്നിവ ധരിക്കുക."
+          },
+          {
+            "en": "Keep sprays away from children, animals and water sources.",
+            "ml": "സ്പ്രേ കുട്ടികൾ, മൃഗങ്ങൾ, ജലസ്രോതസ്സുകൾ എന്നിവയിൽ നിന്ന് അകറ്റി വയ്ക്കുക."
+          }
+        ],
+        "source": null,
+        "review": {
+          "reviewed_by": null,
+          "review_date": null
+        }
+      }
+    }
+  }
+}

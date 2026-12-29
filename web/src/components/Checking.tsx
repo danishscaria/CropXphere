@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '../api/types';
 import { strings } from '../i18n';
-import { ScreenTitle } from './shared';
+import { ScreenTitle, SlowNote } from './shared';
 
 /**
  * The server sends one answer at the end, so these steps follow a timer, not the server.
@@ -31,6 +31,7 @@ export function Checking({ lang, onCancel }: { lang: Lang; onCancel: () => void 
           </li>
         ))}
       </ol>
+      <SlowNote slowText={t.waking} />
       <button className="btn plain" onClick={onCancel}>
         {t.cancel}
       </button>

@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { findSample } from '../api/samples';
 import type { Lang, OkResult, PredictResponse } from '../api/types';
 import { AdviceCard } from './AdviceCard';
-import { HelpCard, Meter, SamplePicture, ScreenTitle, texts, Tips } from './shared';
+import { HelpCard, Meter, ScreenTitle, texts, Tips } from './shared';
 
-/** What the result was made from: a photo, one of the built-in samples, or a past check. */
-export type Origin = { from: 'photo'; url: string } | { from: 'sample'; key: string } | { from: 'history' };
+/** What the result was made from: a photo, a sample picture, or a past check. */
+export type Origin = { from: 'photo' | 'sample'; url: string } | { from: 'history' };
 
 interface Props {
   lang: Lang;
@@ -24,7 +23,7 @@ export function Result({ lang, result, origin, onAgain, onHistory }: Props) {
       <Picture lang={lang} result={result} origin={origin} />
       <div className="main-col stack">
         {result.sample && (
-          <p className="sample-tag">{origin.from === 'photo' ? t.sampleResultOwnPhoto : t.sampleResult}</p>
+          <p className="sample-tag">{origin.from === 'photo' && result.status === 'ok' ? t.sampleResultOwnPhoto : t.sampleResult}</p>
         )}
 
         {result.status === 'uncertain' && (
@@ -147,18 +146,14 @@ function Picture({ lang, result, origin }: Pick<Props, 'lang' | 'result' | 'orig
 
   if (origin.from === 'history') return <p className="card photo-col note">{t.photoNotKept}</p>;
 
-  const sample = origin.from === 'sample' ? findSample(origin.key) : null;
+  const isSample = origin.from === 'sample';
   return (
     <section className="card photo-col">
-      <div className={`frame ${sample && result.status === 'uncertain' ? 'blurred' : ''}`}>
-        {sample ? (
-          <SamplePicture kind={sample.picture} spots={sample.spots} label={t.sampleImg} />
-        ) : (
-          <img className="picture" src={(origin as { url: string }).url} alt={t.yourPhoto} />
-        )}
+      <div className="frame">
+        <img className="picture" src={origin.url} alt={isSample ? t.sampleImg : t.yourPhoto} />
         {/* The heat layer covers the whole photo, so it is stretched to the same box. */}
         {showHeat && heat && <img className="heat" src={`data:image/png;base64,${heat}`} alt={t.heatmap} />}
-        {sample && <span className="caption">{t.sampleImg}</span>}
+        {isSample && <span className="caption">{t.sampleImg}</span>}
       </div>
       {heat && (
         <>

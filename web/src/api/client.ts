@@ -1,9 +1,10 @@
-import { API_URL, SAMPLE_MODE } from '../config';
-import { drawHeat, findSample, sampleClasses, sampleKeyForCrop } from './samples';
+import { API_URL, NO_SERVER } from '../config';
+import { samples, savedAnswers, type Sample } from './samples';
 import { ApiError, type ClassesResponse, type PredictResponse, type ServerErrorCode } from './types';
 
-const TIMEOUT_MS = 60_000;
-const SAMPLE_DELAY_MS = import.meta.env.MODE === 'test' ? 300 : 2_600;
+// A free host can need about a minute to wake up.
+const TIMEOUT_MS = 90_000;
+const NO_SERVER_DELAY_MS = import.meta.env.MODE === 'test' ? 300 : 2_600;
 
 const KNOWN_CODES: ServerErrorCode[] = [
   'invalid_image',
@@ -14,48 +15,63 @@ const KNOWN_CODES: ServerErrorCode[] = [
 ];
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
-  const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
-  let res: Response;
+  // One signal for both Cancel and the time limit.
+  const control = new AbortController();
+  const cancel = () => control.abort();
+  if (init.signal?.aborted) cancel();
+  init.signal?.addEventListener('abort', cancel);
+  const timer = setTimeout(cancel, TIMEOUT_MS);
   try {
-    res = await fetch(API_URL + path, { ...init, signal });
+    const res = await fetch(API_URL + path, { ...init, signal: control.signal });
+    const text = await res.text();
+    let body;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new ApiError('server_error', 'The answer was not JSON');
+    }
+    if (!res.ok) {
+      const code = body?.error?.code;
+      throw new ApiError(KNOWN_CODES.includes(code) ? code : 'server_error', body?.error?.message);
+    }
+    return body as T;
   } catch (e) {
-    if (init.signal?.aborted) throw e; // the person pressed Cancel
-    throw new ApiError('no_connection', String(e));
+    throw e instanceof ApiError ? e : new ApiError('no_connection', String(e));
+  } finally {
+    clearTimeout(timer);
+    init.signal?.removeEventListener('abort', cancel);
   }
-  const body = await res.json().catch(() => null);
-  if (!res.ok) {
-    const code = body?.error?.code;
-    throw new ApiError(KNOWN_CODES.includes(code) ? code : 'server_error', body?.error?.message);
-  }
-  if (body === null) throw new ApiError('server_error', 'The answer was not JSON');
-  return body as T;
-}
-
-function wait(ms: number, signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, ms);
-    signal?.addEventListener('abort', () => {
-      clearTimeout(timer);
-      reject(signal.reason);
-    });
-  });
 }
 
 export async function getClasses(): Promise<ClassesResponse> {
-  return SAMPLE_MODE ? sampleClasses : request('/classes');
+  return NO_SERVER ? (await savedAnswers()).classes : request('/classes');
 }
 
-export async function predict(image: Blob, cropId: string, signal?: AbortSignal): Promise<PredictResponse> {
-  if (SAMPLE_MODE) return predictSample(sampleKeyForCrop(cropId), signal);
+export async function checkPhoto(image: Blob, cropId: string, signal?: AbortSignal): Promise<PredictResponse> {
+  if (NO_SERVER) return savedAnswer(samples.find((s) => s.crop === cropId)!);
+  return send(image, cropId, null, signal);
+}
+
+/** Sends the drawn picture through the same steps as a real photo. */
+export async function checkSample(sample: Sample, signal?: AbortSignal): Promise<PredictResponse> {
+  if (NO_SERVER) return savedAnswer(sample);
+  const image = await fetch(sample.image, { signal })
+    .then((r) => r.blob())
+    .catch((e) => {
+      throw new ApiError('no_connection', String(e));
+    });
+  return send(image, sample.crop, sample.sample_answer, signal);
+}
+
+function send(image: Blob, cropId: string, sampleAnswer: string | null, signal?: AbortSignal) {
   const form = new FormData();
   form.append('image', image, 'leaf.jpg');
   form.append('crop', cropId);
-  return request('/predict', { method: 'POST', body: form, signal });
+  if (sampleAnswer) form.append('sample_answer', sampleAnswer);
+  return request<PredictResponse>('/predict', { method: 'POST', body: form, signal });
 }
 
-export async function predictSample(key: string, signal?: AbortSignal): Promise<PredictResponse> {
-  await wait(SAMPLE_DELAY_MS, signal);
-  const { response, heat } = findSample(key);
-  return response.status === 'ok' ? { ...response, gradcam_image: drawHeat(heat) } : response;
+async function savedAnswer(sample: Sample): Promise<PredictResponse> {
+  await new Promise((done) => setTimeout(done, NO_SERVER_DELAY_MS));
+  return (await savedAnswers()).answers[sample.key];
 }

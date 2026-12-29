@@ -1,8 +1,8 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { samples } from '../src/api/samples';
-import type { Advice } from '../src/api/types';
+import saved from '../src/samples/answers.json';
+import type { Advice, PredictResponse } from '../src/api/types';
 import { AdviceCard } from '../src/components/AdviceCard';
 import { strings } from '../src/i18n';
 
@@ -13,7 +13,9 @@ afterEach(() => {
   vi.resetModules();
 });
 
-test.each(samples)('sample $key follows the contract', ({ response: r }) => {
+const answers = saved.answers as unknown as Record<string, PredictResponse>;
+
+test.each(Object.entries(answers))('saved answer %s follows the contract', (_, r) => {
   expect(r.sample).toBe(true);
   const sick = r.status === 'ok' && !r.disease.is_healthy;
   expect(r.severity !== null).toBe(sick);
@@ -55,6 +57,7 @@ describe('doses', () => {
 
 describe('with a server address set', () => {
   async function client(fetch: typeof globalThis.fetch) {
+    vi.stubEnv('VITE_NO_SERVER', '');
     vi.stubEnv('VITE_API_URL', 'http://server.test/');
     vi.stubGlobal('fetch', fetch);
     vi.resetModules();
@@ -62,9 +65,9 @@ describe('with a server address set', () => {
   }
 
   test('the photo and crop are sent to /predict', async () => {
-    const fetch = vi.fn(async () => Response.json(samples[0].response));
-    const { predict } = await client(fetch as never);
-    await predict(new Blob(['x'], { type: 'image/jpeg' }), 'banana');
+    const fetch = vi.fn(async () => Response.json(answers.healthy));
+    const { checkPhoto } = await client(fetch as never);
+    await checkPhoto(new Blob(['x'], { type: 'image/jpeg' }), 'banana');
     const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('http://server.test/predict');
     const form = init.body as FormData;

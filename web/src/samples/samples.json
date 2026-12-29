@@ -1,0 +1,62 @@
+[
+  {
+    "key": "banana_leaf_spot",
+    "image": "banana-leaf-spot.jpg",
+    "crop": "banana",
+    "sample_answer": "banana_sigatoka",
+    "label": {
+      "en": "Banana leaf spot",
+      "ml": "വാഴ ഇലപ്പുള്ളി"
+    }
+  },
+  {
+    "key": "mango_anthracnose",
+    "image": "mango-anthracnose.jpg",
+    "crop": "mango",
+    "sample_answer": "mango_anthracnose",
+    "label": {
+      "en": "Mango anthracnose",
+      "ml": "മാവ് ആന്ത്രാക്നോസ്"
+    }
+  },
+  {
+    "key": "mango_pest",
+    "image": "mango-pest.jpg",
+    "crop": "mango",
+    "sample_answer": "mango_gall_midge",
+    "label": {
+      "en": "Mango pest damage",
+      "ml": "മാവ് കീടബാധ"
+    }
+  },
+  {
+    "key": "healthy",
+    "image": "healthy-leaf.jpg",
+    "crop": "banana",
+    "sample_answer": "banana_healthy",
+    "label": {
+      "en": "Healthy leaf",
+      "ml": "ആരോഗ്യമുള്ള ഇല"
+    }
+  },
+  {
+    "key": "blurry",
+    "image": "blurry-leaf.jpg",
+    "crop": "mango",
+    "sample_answer": "uncertain",
+    "label": {
+      "en": "Blurry photo",
+      "ml": "മങ്ങിയ ഫോട്ടോ"
+    }
+  },
+  {
+    "key": "not_a_leaf",
+    "image": "not-a-leaf.jpg",
+    "crop": "banana",
+    "sample_answer": null,
+    "label": {
+      "en": "Not a leaf",
+      "ml": "ഇലയല്ലാത്ത ഫോട്ടോ"
+    }
+  }
+]

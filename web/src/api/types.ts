@@ -18,6 +18,8 @@ export interface Disease {
 }
 
 export interface ClassesResponse {
+  /** True while the server runs a stand-in model with made-up answers. */
+  sample: boolean;
   crops: (Crop & { classes: Disease[] })[];
 }
 
@@ -31,7 +33,7 @@ export interface Advice {
   organic: { text: Text; dose: string | null; interval: string | null }[];
   chemical: { ingredient: string; dose: string | null; interval: string | null; notes: Text | null }[];
   safety: Text[];
-  source: { name: string; edition: string | null; page_or_url: string | null };
+  source: { name: string; edition: string | null; page_or_url: string | null } | null;
   review: { reviewed_by: string | null; review_date: string | null };
 }
 

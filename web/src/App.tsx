@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { getClasses, predict, predictSample } from './api/client';
+import { checkPhoto, checkSample, getClasses } from './api/client';
+import type { Sample } from './api/samples';
 import { ApiError, type ClassesResponse, type ErrorCode, type Lang, type PredictResponse } from './api/types';
 import { About } from './components/About';
 import { Checking } from './components/Checking';
@@ -7,7 +8,7 @@ import { History } from './components/History';
 import { Result, type Origin } from './components/Result';
 import { HelpCard, ScreenTitle, texts } from './components/shared';
 import { Start } from './components/Start';
-import { APP_NAME, SAMPLE_MODE } from './config';
+import { APP_NAME } from './config';
 import { prepareImage } from './lib/image';
 import { addToHistory, clearHistory, loadHistory, loadLang, saveLang } from './lib/storage';
 import { useHash } from './lib/useHash';
@@ -18,7 +19,7 @@ type Shown = { result: PredictResponse; origin: Origin };
 export function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
   const [hash, go] = useHash();
-  const [crops, setCrops] = useState<ClassesResponse['crops'] | null>(null);
+  const [classes, setClasses] = useState<ClassesResponse | null>(null);
   const [cropId, setCropId] = useState<string | null>(null);
   const [checking, setChecking] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -32,14 +33,14 @@ export function App() {
     saveLang(lang);
   }, [lang]);
 
-  const loadCrops = useCallback(() => {
+  const loadClasses = useCallback(() => {
     setFailure(null);
     getClasses().then(
-      (r) => setCrops(r.crops),
-      (e) => setFailure({ code: codeOf(e), retry: loadCrops }),
+      setClasses,
+      (e) => setFailure({ code: codeOf(e), retry: loadClasses }),
     );
   }, []);
-  useEffect(loadCrops, [loadCrops]);
+  useEffect(loadClasses, [loadClasses]);
 
   // Free the photo's memory once another result replaces it.
   useEffect(() => {
@@ -68,20 +69,23 @@ export function App() {
     setChecking(false);
   }
 
-  const checkPhoto = (file: File, crop: string) =>
+  const onPhoto = (file: File, crop: string) =>
     run(async (signal) => {
       const image = await prepareImage(file);
-      const result = await predict(image, crop, signal);
+      const result = await checkPhoto(image, crop, signal);
       return { result, origin: { from: 'photo', url: URL.createObjectURL(image) } };
     });
 
-  const checkSample = (key: string) =>
-    run(async (signal) => ({ result: await predictSample(key, signal), origin: { from: 'sample', key } }));
+  const onSample = (sample: Sample) =>
+    run(async (signal) => ({
+      result: await checkSample(sample, signal),
+      origin: { from: 'sample', url: sample.image },
+    }));
 
   function goTo(screen: '' | 'history' | 'about') {
     running.current?.abort();
     setChecking(false);
-    if (crops) setFailure(null);
+    if (classes) setFailure(null);
     go(screen);
   }
 
@@ -116,7 +120,7 @@ export function App() {
                 {t.tryAgain}
               </button>
             )}
-            {crops && (
+            {classes && (
               <button className="btn plain" onClick={() => goTo('')}>
                 {t.back}
               </button>
@@ -134,11 +138,11 @@ export function App() {
     content = (
       <Start
         lang={lang}
-        crops={crops}
+        classes={classes}
         cropId={cropId}
         onCrop={setCropId}
-        onPhoto={(file) => cropId && checkPhoto(file, cropId)}
-        onSample={checkSample}
+        onPhoto={(file) => cropId && onPhoto(file, cropId)}
+        onSample={onSample}
       />
     );
   }
@@ -173,7 +177,7 @@ export function App() {
           {tab('about', t.tabAbout, screen === 'about')}
         </nav>
       </header>
-      {SAMPLE_MODE && (
+      {classes?.sample && (
         <div className="banner">
           <p>{t.sampleBanner}</p>
         </div>

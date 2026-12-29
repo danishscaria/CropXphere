@@ -1,0 +1,80 @@
+# CropXphere
+
+A farmer picks a crop, takes a leaf photo, and sees the likely disease, how much of the leaf is affected, and treatment advice, in English or Malayalam. Final year project.
+
+**The disease model is not trained yet.** A stand-in model makes the disease, confidence and heatmap up, and the app says so on every screen. Everything around it is real: photo checks, leaf check, severity measurement, advice rules, database and screens.
+
+## Run it
+
+You need [Python 3.13](https://www.python.org/downloads/) and [Node.js 22.12 or newer](https://nodejs.org).
+
+On Windows, in this folder:
+
+```
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r api/requirements.txt
+python start.py
+```
+
+On Linux or macOS, the second line is `source .venv/bin/activate`.
+
+Then open http://localhost:8000. Next time, only the `activate` and `python start.py` lines are needed.
+
+**On a phone:** connect it to the same Wi-Fi, find the computer's address with `ipconfig`, and open `http://<that address>:8000`. If it doesn't load, allow Python through the Windows firewall. Installing the app on the home screen needs an `https` address, so that works only once it is online.
+
+## How it fits together
+
+```
+phone or browser  ->  FastAPI server (api/)  ->  leaf check -> model -> severity -> advice
+   web/                    |                                                          |
+                           +-> SQLite database: one row per check, no photo           +-> kb/knowledge_base.json
+```
+
+| Folder | What is in it |
+|---|---|
+| `web/` | The app the farmer sees (React). See [web/README.md](web/README.md) |
+| `api/` | The server (FastAPI) and the database |
+| `kb/` | The advice file and its checker |
+| `docs/` | [The format](docs/api-contract.md) the app and server use to talk |
+
+## Useful commands
+
+| Command | What it does |
+|---|---|
+| `python -m api.log` | Shows the last 20 checks in the database |
+| `python -m api.log --csv log.csv` | Saves every check for a spreadsheet |
+| `python -m kb.validate` | Checks the advice file. The server won't start if this fails |
+| `python -m kb.validate --release` | Also lists every disease that still needs reviewed advice |
+| `python -m pytest api` | Tests the server |
+| `cd web`, then `npm test` | Tests the app |
+| `python -m api.make_samples` | Updates the saved sample answers after changing the format or the advice file |
+
+While the server runs, http://localhost:8000/docs lets you try each address by hand.
+
+## Add reviewed advice
+
+Edit `kb/knowledge_base.json`. For each disease, fill in the options, then `source` (name, edition, page or link) and `review` (the expert's name and the date). Copy doses exactly from the source. Use `null` for anything you don't have.
+
+The server refuses to start if a chemical or dose has no full source and named reviewer.
+
+## Add the trained model
+
+Write a class like `StandIn` in `api/model.py` with `sample = False`, your version name and your measured threshold, and return it from `load_model`. The sample labels then disappear by themselves. Before that, check that it gives the same answers as the training code.
+
+## Put it online
+
+The `Dockerfile` packs everything into one container that any Docker host can run. Free hosts usually erase local files when they sleep, so the SQLite log is lost there. Set `CROPX_DATABASE_URL` to use a hosted database, and install its driver.
+
+| Setting | What it changes |
+|---|---|
+| `CROPX_DATABASE_URL` | Where checks are logged. Default: `api/data/cropxphere.db` |
+| `CROPX_KNOWLEDGE_BASE` | Which advice file is used |
+| `CROPX_WEB_DIR` | Which built web app is delivered |
+| `CROPX_ALLOWED_ORIGINS` | Other addresses that may call the server, separated by commas |
+
+## Known limits
+
+- The leaf check and severity use colour only and have **not been measured on real leaf photos**. Grass or trees can pass as a leaf, and a fully brown leaf can be rejected.
+- The severity bands are placeholders until an expert confirms them.
+- There is no limit on how often one person can send photos. Add one before sharing the address widely.

@@ -1,20 +1,19 @@
 import { useState } from 'react';
-import { samples } from '../api/samples';
+import { samples, type Sample } from '../api/samples';
 import type { ClassesResponse, Lang } from '../api/types';
-import { SAMPLE_MODE } from '../config';
 import { strings } from '../i18n';
-import { ScreenTitle, Tips } from './shared';
+import { ScreenTitle, SlowNote, Tips } from './shared';
 
 interface Props {
   lang: Lang;
-  crops: ClassesResponse['crops'] | null;
+  classes: ClassesResponse | null;
   cropId: string | null;
   onCrop: (id: string) => void;
   onPhoto: (file: File) => void;
-  onSample: (key: string) => void;
+  onSample: (sample: Sample) => void;
 }
 
-export function Start({ lang, crops, cropId, onCrop, onPhoto, onSample }: Props) {
+export function Start({ lang, classes, cropId, onCrop, onPhoto, onSample }: Props) {
   const t = strings[lang];
   const [askForCrop, setAskForCrop] = useState(false);
 
@@ -51,9 +50,9 @@ export function Start({ lang, crops, cropId, onCrop, onPhoto, onSample }: Props)
           <span id="crop-label" className="label">
             {t.cropLabel}
           </span>
-          {crops ? (
+          {classes ? (
             <div role="group" aria-labelledby="crop-label" className="chips">
-              {crops.map((c) => (
+              {classes.crops.map((c) => (
                 <button
                   key={c.id}
                   className="btn chip"
@@ -68,7 +67,7 @@ export function Start({ lang, crops, cropId, onCrop, onPhoto, onSample }: Props)
               ))}
             </div>
           ) : (
-            <p className="note">{t.loadingCrops}</p>
+            <SlowNote text={t.loadingCrops} slowText={t.waking} />
           )}
           {askForCrop && (
             <p id="crop-hint" role="alert" className="hint">
@@ -86,7 +85,7 @@ export function Start({ lang, crops, cropId, onCrop, onPhoto, onSample }: Props)
           </div>
         </div>
 
-        {SAMPLE_MODE && <p className="note">{t.uploadNote}</p>}
+        {classes?.sample && <p className="note">{t.uploadNote}</p>}
       </section>
 
       <div className="side-col">
@@ -94,13 +93,13 @@ export function Start({ lang, crops, cropId, onCrop, onPhoto, onSample }: Props)
           <h2>{t.tipsTitle}</h2>
           <Tips lang={lang} />
         </section>
-        {SAMPLE_MODE && (
+        {classes?.sample && (
           <section className="card">
             <h2>{t.sampleTitle}</h2>
             <p className="note">{t.sampleNote}</p>
             <div className="chips">
               {samples.map((s) => (
-                <button key={s.key} className="btn plain" onClick={() => onSample(s.key)}>
+                <button key={s.key} className="btn plain" onClick={() => onSample(s)}>
                   {s.label[lang]}
                 </button>
               ))}

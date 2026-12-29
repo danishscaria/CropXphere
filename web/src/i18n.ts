@@ -7,7 +7,7 @@ const en = {
   tabHistory: 'History',
   tabAbout: 'About',
   sampleBanner:
-    'Sample version: every result here is made up. No disease model or reviewed advice is connected yet. Do not treat a plant based on it.',
+    'Sample version: the disease, confidence and heatmap are made up. No trained model or reviewed advice is connected yet. Do not treat a plant based on it.',
   disclaimer:
     'Advisory only. This tool does not replace your agriculture officer. Always read the product label before spraying.',
 
@@ -18,19 +18,20 @@ const en = {
   takePhoto: 'Take a photo',
   fromGallery: 'Choose from gallery',
   photoNote: 'JPG or PNG',
-  uploadNote: 'In this sample version, any photo shows the same made-up result for the crop you picked.',
+  uploadNote: 'In this sample version, every leaf photo shows the same made-up disease for the crop you picked.',
   tipsTitle: 'For a clear result',
   tips: ['One leaf, filling most of the frame', 'Daylight, no flash', 'Plain background if possible'],
   sampleTitle: 'No leaf with you? See a sample result',
   sampleNote: 'These show how each kind of result looks.',
   loadingCrops: 'Loading crops…',
+  waking: 'This is taking longer than usual. The server may be waking up, which can take about a minute.',
 
   analyzing: 'Checking your leaf…',
   steps: ['Checking the photo', 'Identifying the problem', 'Measuring severity', 'Finding reviewed advice'],
   cancel: 'Cancel',
 
   sampleResult: 'Sample result',
-  sampleResultOwnPhoto: 'Sample result. It does not come from your photo.',
+  sampleResultOwnPhoto: 'Sample result. The disease does not come from your photo.',
   confidence: 'Confidence',
   severity: 'Estimated severity',
   severityMissing: 'Severity could not be measured from this photo.',
@@ -61,7 +62,7 @@ const en = {
   noneListed: 'The reviewed source lists nothing here. Ask your Krishi Bhavan officer.',
   adviceMissing: 'There is no advice for this problem yet. Ask your Krishi Bhavan officer.',
   source: 'Source',
-  editionPending: 'edition to be confirmed',
+  sourcePending: 'Not added yet',
   reviewed: 'Reviewed by',
   reviewPending: 'Not reviewed yet',
   listen: 'Listen',
@@ -111,8 +112,8 @@ const en = {
     'Chemicals and doses may come only from official sources, such as the KAU Package of Practices. They are shown only after a named expert has reviewed them. The app never makes up a dose.',
   aboutPrivacyTitle: 'Your photos',
   aboutPrivacy:
-    'The location is removed from your photo on your phone before it is sent. Your list of past checks stays on this device and doesn’t include the photos.',
-  aboutPrivacySample: 'In this sample version, photos never leave your device.',
+    'The location is removed from your photo on your phone before it is sent. The server deletes the photo after checking it. It keeps only the time, the crop, the result and a fingerprint of the photo that can’t be turned back into the picture. Your list of past checks stays on this device.',
+  aboutPrivacySample: 'In this preview, photos never leave your device.',
 };
 
 export type Strings = typeof en;
@@ -124,7 +125,7 @@ const ml: Strings = {
   tabHistory: 'ചരിത്രം',
   tabAbout: 'വിവരങ്ങൾ',
   sampleBanner:
-    'സാമ്പിൾ പതിപ്പ്: ഇവിടെയുള്ള ഫലങ്ങളെല്ലാം സാങ്കൽപ്പികമാണ്. രോഗനിർണയ മോഡലും അംഗീകൃത ഉപദേശവും ഇതുവരെ ബന്ധിപ്പിച്ചിട്ടില്ല. ഇത് നോക്കി ചെടിയെ ചികിത്സിക്കരുത്.',
+    'സാമ്പിൾ പതിപ്പ്: ഇവിടെ കാണിക്കുന്ന രോഗവും ഉറപ്പും ഹീറ്റ്മാപ്പും സാങ്കൽപ്പികമാണ്. പരിശീലിപ്പിച്ച മോഡലും അംഗീകൃത ഉപദേശവും ഇതുവരെ ബന്ധിപ്പിച്ചിട്ടില്ല. ഇത് നോക്കി ചെടിയെ ചികിത്സിക്കരുത്.',
   disclaimer:
     'ഉപദേശം മാത്രം. ഇത് കൃഷി ഉദ്യോഗസ്ഥന് പകരമല്ല. സ്പ്രേ ചെയ്യുന്നതിന് മുമ്പ് ഉൽപ്പന്ന ലേബൽ വായിക്കുക.',
 
@@ -135,19 +136,20 @@ const ml: Strings = {
   takePhoto: 'ഫോട്ടോ എടുക്കുക',
   fromGallery: 'ഗാലറിയിൽ നിന്ന് തിരഞ്ഞെടുക്കുക',
   photoNote: 'JPG അല്ലെങ്കിൽ PNG',
-  uploadNote: 'ഈ സാമ്പിൾ പതിപ്പിൽ, ഏത് ഫോട്ടോയ്ക്കും തിരഞ്ഞെടുത്ത വിളയുടെ ഒരേ സാങ്കൽപ്പിക ഫലം കാണിക്കും.',
+  uploadNote: 'ഈ സാമ്പിൾ പതിപ്പിൽ, ഏത് ഇലയുടെ ഫോട്ടോയ്ക്കും തിരഞ്ഞെടുത്ത വിളയുടെ ഒരേ സാങ്കൽപ്പിക രോഗം കാണിക്കും.',
   tipsTitle: 'വ്യക്തമായ ഫലത്തിന്',
   tips: ['ഒരു ഇല, ഫ്രെയിമിൽ നിറഞ്ഞ്', 'പകൽ വെളിച്ചം, ഫ്ലാഷ് വേണ്ട', 'സാധ്യമെങ്കിൽ ലളിതമായ പശ്ചാത്തലം'],
   sampleTitle: 'ഇല കൈയിലില്ലേ? സാമ്പിൾ ഫലം കാണുക',
   sampleNote: 'ഓരോ തരം ഫലവും എങ്ങനെ കാണപ്പെടുമെന്ന് ഇവ കാണിക്കുന്നു.',
   loadingCrops: 'വിളകൾ ലോഡ് ചെയ്യുന്നു…',
+  waking: 'പതിവിലും കൂടുതൽ സമയമെടുക്കുന്നു. സെർവർ പ്രവർത്തനം തുടങ്ങാൻ ഒരു മിനിറ്റോളം വേണ്ടിവരാം.',
 
   analyzing: 'ഇല പരിശോധിക്കുന്നു',
   steps: ['ഫോട്ടോ പരിശോധിക്കുന്നു', 'പ്രശ്നം തിരിച്ചറിയുന്നു', 'തീവ്രത അളക്കുന്നു', 'അംഗീകൃത ഉപദേശം കണ്ടെത്തുന്നു'],
   cancel: 'റദ്ദാക്കുക',
 
   sampleResult: 'സാമ്പിൾ ഫലം',
-  sampleResultOwnPhoto: 'സാമ്പിൾ ഫലം. ഇത് നിങ്ങളുടെ ഫോട്ടോയിൽ നിന്നുള്ളതല്ല.',
+  sampleResultOwnPhoto: 'സാമ്പിൾ ഫലം. ഈ രോഗം നിങ്ങളുടെ ഫോട്ടോയിൽ നിന്നുള്ളതല്ല.',
   confidence: 'ഉറപ്പ്',
   severity: 'കണക്കാക്കിയ തീവ്രത',
   severityMissing: 'ഈ ഫോട്ടോയിൽ നിന്ന് തീവ്രത അളക്കാൻ കഴിഞ്ഞില്ല.',
@@ -178,7 +180,7 @@ const ml: Strings = {
   noneListed: 'പരിശോധിച്ച ഉറവിടത്തിൽ ഇവിടെ ഒന്നും നൽകിയിട്ടില്ല. കൃഷിഭവനിലെ ഉദ്യോഗസ്ഥനോട് ചോദിക്കുക.',
   adviceMissing: 'ഈ പ്രശ്നത്തിന് ഇതുവരെ ഉപദേശം ലഭ്യമല്ല. കൃഷിഭവനിലെ ഉദ്യോഗസ്ഥനോട് ചോദിക്കുക.',
   source: 'ഉറവിടം',
-  editionPending: 'പതിപ്പ് സ്ഥിരീകരിക്കണം',
+  sourcePending: 'ഇതുവരെ ചേർത്തിട്ടില്ല',
   reviewed: 'പരിശോധിച്ചത്',
   reviewPending: 'ഇതുവരെ പരിശോധിച്ചിട്ടില്ല',
   listen: 'കേൾക്കുക',
@@ -229,8 +231,8 @@ const ml: Strings = {
     'KAU പാക്കേജ് ഓഫ് പ്രാക്ടീസസ് പോലുള്ള ഔദ്യോഗിക ഉറവിടങ്ങളിൽ നിന്നുള്ള രാസവസ്തുക്കളും അളവുകളും മാത്രമേ ഉപയോഗിക്കൂ. പേരുള്ള ഒരു വിദഗ്ധൻ പരിശോധിച്ച ശേഷമേ അവ കാണിക്കൂ. ആപ്പ് സ്വയം അളവ് ഉണ്ടാക്കില്ല.',
   aboutPrivacyTitle: 'നിങ്ങളുടെ ഫോട്ടോകൾ',
   aboutPrivacy:
-    'അയയ്ക്കുന്നതിന് മുമ്പ് ഫോട്ടോയിലെ ലൊക്കേഷൻ നിങ്ങളുടെ ഫോണിൽ വെച്ചുതന്നെ നീക്കം ചെയ്യും. മുൻ പരിശോധനകളുടെ പട്ടിക ഈ ഉപകരണത്തിൽ മാത്രം സൂക്ഷിക്കുന്നു, അതിൽ ഫോട്ടോകളില്ല.',
-  aboutPrivacySample: 'ഈ സാമ്പിൾ പതിപ്പിൽ ഫോട്ടോകൾ നിങ്ങളുടെ ഉപകരണത്തിന് പുറത്തേക്ക് പോകുന്നില്ല.',
+    'അയയ്ക്കുന്നതിന് മുമ്പ് ഫോട്ടോയിലെ ലൊക്കേഷൻ നിങ്ങളുടെ ഫോണിൽ വെച്ചുതന്നെ നീക്കം ചെയ്യും. പരിശോധിച്ച ശേഷം സെർവർ ഫോട്ടോ മായ്ക്കും. സമയം, വിള, ഫലം, ഫോട്ടോയുടെ ഒരു തിരിച്ചറിയൽ കോഡ് എന്നിവ മാത്രം സൂക്ഷിക്കും. ആ കോഡിൽ നിന്ന് ഫോട്ടോ തിരികെ ഉണ്ടാക്കാൻ കഴിയില്ല. മുൻ പരിശോധനകളുടെ പട്ടിക ഈ ഉപകരണത്തിൽ മാത്രം സൂക്ഷിക്കുന്നു.',
+  aboutPrivacySample: 'ഈ പ്രിവ്യൂവിൽ ഫോട്ടോകൾ നിങ്ങളുടെ ഉപകരണത്തിന് പുറത്തേക്ക് പോകുന്നില്ല.',
 };
 
 export const strings: Record<Lang, Strings> = { en, ml };

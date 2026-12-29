@@ -47,7 +47,7 @@ for (const lang of ['en', 'ml'] as const) {
     await heading(t.analyzing);
     await heading(n.disease);
     expect(screen.getByText(t.sampleResultOwnPhoto)).toBeTruthy();
-    expect(screen.getByText('88%', { selector: '.meter span' })).toBeTruthy();
+    expect(screen.getByText('90%', { selector: '.meter span' })).toBeTruthy();
 
     await user.click(await button(t.chemical));
     expect(screen.getByText(t.pending)).toBeTruthy();

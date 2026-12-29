@@ -111,8 +111,7 @@ export function AdviceCard({ advice, lang, intro }: { advice: Advice; lang: Lang
       <dl>
         <dt>{t.source}</dt>
         <dd>
-          {source.name} ({source.edition ?? t.editionPending})
-          {source.page_or_url && `, ${source.page_or_url}`}
+          {source ? [source.name, source.edition, source.page_or_url].filter(Boolean).join(', ') : t.sourcePending}
         </dd>
         <dt>{t.reviewed}</dt>
         <dd>{reviewed ? [review.reviewed_by, review.review_date].filter(Boolean).join(', ') : t.reviewPending}</dd>

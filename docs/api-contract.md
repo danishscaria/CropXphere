@@ -1,9 +1,7 @@
 # API contract, version 1
 
 What the web app sends to the server, and what the server sends back.
-The web app is built against this now, using sample answers. The FastAPI server must match it later.
-
-The same shapes are written as TypeScript in `web/src/api/types.ts`. Working examples of every case are in `web/src/api/samples.ts`. If you change one of these files, change all of them.
+The same shapes are written in `api/schemas.py` for the server and `web/src/api/types.ts` for the app. If you change one, change all three, then run `python -m api.make_samples`. That saves the server's real answers for every case in `web/src/samples/answers.json`, which are also good examples to read.
 
 ## What differs from section 14 of the build spec
 
@@ -29,6 +27,8 @@ The same shapes are written as TypeScript in `web/src/api/types.ts`. Working exa
 
 ## `GET /health`
 
+Says whether the server is awake and which model it runs.
+
 ```json
 { "status": "ok", "model_version": "string", "sample": false }
 ```
@@ -39,6 +39,7 @@ Only list crops the loaded model was trained on. Tomato appears in the app by it
 
 ```json
 {
+  "sample": false,
   "crops": [
     {
       "id": "banana",
@@ -51,12 +52,14 @@ Only list crops the loaded model was trained on. Tomato appears in the app by it
 }
 ```
 
+`sample` is `true` while a stand-in model is running. The app then shows its sample notice and sample buttons.
+
 **Class ids** are `<crop>_<dataset class name>`, in lower case with underscores:
 
 - BananaLSD: `banana_cordana`, `banana_healthy`, `banana_pestalotiopsis`, `banana_sigatoka`
 - MangoLeafBD: `mango_anthracnose`, `mango_bacterial_canker`, `mango_cutting_weevil`, `mango_die_back`, `mango_gall_midge`, `mango_healthy`, `mango_powdery_mildew`, `mango_sooty_mould`
 
-Ask your reviewer to confirm the `cause_type` and the Malayalam name of every class. The ones in `samples.ts` are a first draft.
+Ask your reviewer to confirm the `cause_type` and the Malayalam name of every class. The ones in `kb/knowledge_base.json` are a first draft.
 
 `cause_type` is one of `fungal`, `bacterial`, `viral`, `pest`, `nutrient`, `none`.
 
@@ -68,6 +71,7 @@ Request, as `multipart/form-data`:
 |---|---|---|
 | `image` | yes | JPG or PNG, at most 8 MB |
 | `crop` | yes | a crop `id` from `GET /classes` |
+| `sample_answer` | no | Only for the stand-in model: the class `id` to answer, or `uncertain`. The app's sample buttons use it. A trained model ignores it |
 
 The app shrinks photos to at most 1600 pixels on the long side and saves them again as JPG before sending. That also removes the GPS location. The server must still remove EXIF data itself, because other programs can call it.
 
@@ -119,7 +123,8 @@ For "Not sure", the server must not send its guess. A farmer who sees a name may
 - **`gradcam_image`** is only the heat colours on a transparent background, not blended with the photo. It covers the whole photo, so the app stretches it over the picture. This matches `Resize(224, 224)`, which squeezes the whole photo and doesn't crop it.
 - **`severity.scale_confirmed`** stays `false` until an agriculture expert confirms the bands for that crop. While it is `false`, the app says the bands are placeholders.
 - **`advice.*.dose`** and **`interval`** are copied exactly from the official source, or `null`. Never write a guess, "TODO" or an empty string here.
-- **`advice.review.reviewed_by`** is `null` until a named expert has reviewed the entry. While it is `null`, the server should send `null` for every dose. The app hides doses in that case even if the server sends them.
+- **`advice.review.reviewed_by`** is `null` until a named expert has reviewed the entry. While it is `null`, the server sends no chemicals and `null` for every dose. The app hides them in that case even if they are sent.
+- **`advice.source`** is `null` until the advice has been copied from an official source.
 - The advisory-only disclaimer is fixed text in the app, in both languages, so the server doesn't send it.
 
 ## Errors
@@ -138,10 +143,9 @@ Any status other than 200 has this body:
 | 422 | `unknown_crop` | `crop` is missing or not in `GET /classes` |
 | 500 | `server_error` | Anything else |
 
-FastAPI's built-in validation errors have a different shape, so add an exception handler that converts them to this one.
 
 ## History
 
 The app keeps past results in the browser on the farmer's own phone, without the photo. It doesn't call the server for them.
 
-The app has no login, so `GET /history` would show every farmer's checks to everyone. Keep that endpoint for your own testing and evaluation, and don't expose it publicly.
+The app has no login, so `GET /history` from the build spec would show every farmer's checks to everyone. The server doesn't have it. The team reads the log on the server's own computer with `python -m api.log`.
