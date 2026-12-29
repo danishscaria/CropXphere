@@ -75,6 +75,6 @@ The `Dockerfile` packs everything into one container that any Docker host can ru
 
 ## Known limits
 
-- The leaf check and severity use colour only and have **not been measured on real leaf photos**. Grass or trees can pass as a leaf, and a fully brown leaf can be rejected.
+- The leaf check and severity use colour only. They were checked by eye on banana photos but **not measured against leaves marked by hand**. Grass, trees or a plain olive-grey surface can pass as a leaf, a very grey or fully brown leaf can be rejected, and background close to the leaf can be counted as damage.
 - The severity bands are placeholders until an expert confirms them.
 - There is no limit on how often one person can send photos. Add one before sharing the address widely.
