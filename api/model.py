@@ -1,10 +1,10 @@
 """The model that names the disease.
 
 `StandIn` makes answers up, so everything around it can be built and tested before training.
-To plug in the trained model, write a class with the same attributes and `predict` method, and
-return it from `load_model`. Nothing else on the server or in the web app has to change.
+As soon as a trained model is in the `models` folder, `trained.py` takes its place.
 """
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Protocol
 
 import cv2
@@ -17,12 +17,14 @@ from .leaf import LeafCheck
 class Prediction:
     scores: dict[str, float]  # class id -> calibrated confidence, only for the chosen crop's classes
     heat: np.ndarray | None   # 0 to 1, any size, covering the whole photo
+    threshold: float | None = None  # this crop's own limit, if it differs from the model's
 
 
 class Model(Protocol):
     version: str
     sample: bool      # True puts the "made up" label on every answer
     threshold: float  # below this confidence the answer is "not sure"
+    crops: set[str] | None  # the crops it was trained on, or None for all
 
     def predict(self, photo: np.ndarray, class_ids: list[str], check: LeafCheck,
                 sample_answer: str | None) -> Prediction: ...
@@ -31,6 +33,7 @@ class Model(Protocol):
 class StandIn:
     version = "stand-in"
     sample = True
+    crops = None
     threshold = 0.60  # made up too; the real one comes from validation photos
 
     # The same made-up answer for every photo of a crop. Changing it from photo to photo would look like a diagnosis.
@@ -55,5 +58,10 @@ class StandIn:
         return Prediction(scores, heat / heat.max() if heat.max() > 0 else None)
 
 
-def load_model() -> Model:
-    return StandIn()
+def load_model(folder: Path) -> Model:
+    crops = sorted(p.parent.name for p in folder.glob("*/best.pt"))
+    if not crops:
+        return StandIn()
+    from .trained import Trained  # needs PyTorch, which the stand-in doesn't
+
+    return Trained(folder, crops)

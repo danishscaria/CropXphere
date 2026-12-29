@@ -12,6 +12,7 @@ class Settings:
     database_url: str = f"sqlite:///{(ROOT / 'api' / 'data' / 'cropxphere.db').as_posix()}"
     knowledge_base: Path = ROOT / "kb" / "knowledge_base.json"
     web_dir: Path = ROOT / "web" / "dist"
+    model_dir: Path = ROOT / "models"
     # Only needed when the web app is on a different address from the server.
     allowed_origins: tuple[str, ...] = ()
 
@@ -23,5 +24,6 @@ def from_env() -> Settings:
         database_url=os.environ.get("CROPX_DATABASE_URL", d.database_url),
         knowledge_base=Path(os.environ.get("CROPX_KNOWLEDGE_BASE", d.knowledge_base)),
         web_dir=Path(os.environ.get("CROPX_WEB_DIR", d.web_dir)),
+        model_dir=Path(os.environ.get("CROPX_MODEL_DIR", d.model_dir)),
         allowed_origins=tuple(o.strip() for o in origins.split(",") if o.strip()),
     )

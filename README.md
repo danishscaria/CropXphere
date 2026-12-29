@@ -36,6 +36,7 @@ phone or browser  ->  FastAPI server (api/)  ->  leaf check -> model -> severity
 | `web/` | The app the farmer sees (React). See [web/README.md](web/README.md) |
 | `api/` | The server (FastAPI) and the database |
 | `kb/` | The advice file and its checker |
+| `src/` | The disease model and Grad-CAM. The rest of the training code is still to come |
 | `docs/` | [The format](docs/api-contract.md) the app and server use to talk |
 
 ## Useful commands
@@ -51,6 +52,16 @@ phone or browser  ->  FastAPI server (api/)  ->  leaf check -> model -> severity
 | `python -m api.make_samples` | Updates the saved sample answers after changing the format or the advice file |
 
 While the server runs, http://localhost:8000/docs lets you try each address by hand.
+
+## Add the trained model
+
+1. Copy the finished training run (`config.yaml`, `class_index.json`, `best.pt`) to `models/banana/`, or `models/mango/` for mango.
+2. Add `temperature.json` and `threshold.json`, both found with the validation photos. Without them the server still runs, but warns that the confidence isn't reliable.
+3. Run `pip install -r api/requirements-model.txt` and start the server again.
+
+The sample notice disappears, the heatmap becomes real Grad-CAM, and only crops with a trained model are offered. The Docker image needs the same packages and a `COPY models/ models/` line.
+
+To make heatmaps for the report: `python -m src.gradcam models/banana photo1.jpg photo2.jpg --out heatmaps.png`.
 
 ## Add reviewed advice
 
@@ -75,6 +86,7 @@ The `Dockerfile` packs everything into one container that any Docker host can ru
 
 ## Known limits
 
-- The leaf check and severity use colour only and have **not been measured on real leaf photos**. Grass or trees can pass as a leaf, and a fully brown leaf can be rejected.
+- The leaf is cut out by [MobileSAM](https://github.com/ChaoningZhang/MobileSAM), and damage is marked by colour. Both were checked by eye, but damage was **not measured against leaves marked by hand**. Grass, trees or a plain olive-grey surface can pass as a leaf, and a very grey, fully brown or almost fully diseased leaf can be rejected.
+- With MobileSAM the server needs about 500 MB of memory, and about a second for each photo without a GPU. If it can't run, the server logs it and uses a simpler colour method.
 - The severity bands are placeholders until an expert confirms them.
 - There is no limit on how often one person can send photos. Add one before sharing the address widely.

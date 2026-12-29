@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import heatmap, knowledge, leaf
+from . import cutout, heatmap, knowledge, leaf
 from .db import Database
 from .model import Model, load_model
 from .photo import MAX_BYTES, PhotoError, read_photo
@@ -31,15 +31,20 @@ def error(status: int, code: str, message: str) -> JSONResponse:
 
 def create_app(settings: Settings | None = None, model: Model | None = None) -> FastAPI:
     settings = settings or from_env()
-    model = model or load_model()
+    model = model or load_model(settings.model_dir)
     kb = knowledge.load(settings.knowledge_base)
     if found := knowledge.problems(kb):
         # Better no server than one with a wrong dose.
         raise RuntimeError("The advice file has problems:\n" + "\n".join(found))
+    for crop_id, ids in getattr(model, "class_ids", {}).items():
+        if set(ids) != set(kb.class_ids(crop_id)):
+            raise RuntimeError(f"The {crop_id} model knows {sorted(ids)}, but the advice file has {kb.class_ids(crop_id)}")
+    offered = {c.id for c in kb.crops if model.crops is None or c.id in model.crops}
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.db = Database(settings.database_url)
+        cutout.load()  # now, so that the first farmer doesn't wait for it
         yield
         app.state.db.close()
 
@@ -66,6 +71,8 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
         fields = {str(x["loc"][-1]) for x in e.errors()}
         if "image" in fields:
             return error(400, "invalid_image", "Send the photo as a file in the form field 'image'")
+        if "crop" not in fields:
+            return error(422, "invalid_point", "leaf_x and leaf_y go together, and each is from 0 to 1")
         return error(422, "unknown_crop", "Send the crop id in the form field 'crop'")
 
     @app.exception_handler(Exception)
@@ -78,22 +85,27 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
 
     @app.get("/classes")
     def classes() -> ClassesResponse:
-        return ClassesResponse(sample=model.sample, crops=kb.crops_with_classes())
+        return ClassesResponse(sample=model.sample, crops=[c for c in kb.crops_with_classes() if c.id in offered])
 
     @app.post("/predict", responses={s: {"model": ErrorResponse} for s in (400, 413, 415, 422, 500)})
     def predict(
         image: UploadFile = File(description="JPG or PNG, at most 8 MB"),
         crop: str = Form(description="A crop id from /classes"),
         sample_answer: str | None = Form(None, description="Stand-in model only: the class id to answer, or 'uncertain'"),
+        leaf_x: float | None = Form(None, ge=0, lt=1, description="Where the farmer tapped the leaf, from the left"),
+        leaf_y: float | None = Form(None, ge=0, lt=1, description="Where the farmer tapped the leaf, from the top"),
     ) -> PredictResponse:
         started = time.perf_counter()
         chosen = kb.crop(crop)
-        if chosen is None:
+        if chosen is None or crop not in offered:
             raise PhotoError(422, "unknown_crop", f"Unknown crop: {crop[:40]!r}")
+        if (leaf_x is None) != (leaf_y is None):
+            raise PhotoError(422, "invalid_point", "leaf_x and leaf_y go together, and each is from 0 to 1")
+        tap = None if leaf_x is None else (leaf_x, leaf_y)
         data = image.file.read()
         photo = read_photo(data)
 
-        answer = check_photo(photo, chosen, sample_answer)
+        answer = check_photo(photo, chosen, sample_answer, tap)
 
         try:
             app.state.db.add(
@@ -112,16 +124,16 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
             log.exception("The check could not be written to the log")  # the farmer still gets the answer
         return answer
 
-    def check_photo(photo, chosen, sample_answer) -> PredictResponse:
+    def check_photo(photo, chosen, sample_answer, tap) -> PredictResponse:
         base = {"sample": model.sample, "model_version": model.version, "crop": chosen}
-        check = leaf.inspect(photo)
+        check = leaf.inspect(photo, tap)
         if not check.is_leaf:
             return PredictResponse(status="not_a_leaf", **base)
 
         found = model.predict(photo, kb.class_ids(chosen.id), check, sample_answer if model.sample else None)
         ranked = sorted(found.scores.items(), key=lambda x: -x[1])[:3]
         top_id, confidence = ranked[0]
-        if confidence < model.threshold:
+        if confidence < (found.threshold or model.threshold):
             return PredictResponse(status="uncertain", confidence=round(confidence, 4), **base)  # no guess is sent
 
         disease = kb.disease(top_id)
@@ -132,6 +144,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
         )
         if not disease.is_healthy:
             answer.severity = leaf.severity(check)
+            answer.leaf_image = heatmap.leaf_layer(check.leaf, check.damage)
             answer.gradcam_image = None if found.heat is None else heatmap.to_png_base64(found.heat)
             answer.advice = kb.advice_to_show(top_id)
         return answer
