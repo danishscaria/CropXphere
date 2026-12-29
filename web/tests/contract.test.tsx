@@ -1,0 +1,89 @@
+import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { samples } from '../src/api/samples';
+import type { Advice } from '../src/api/types';
+import { AdviceCard } from '../src/components/AdviceCard';
+import { strings } from '../src/i18n';
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.resetModules();
+});
+
+test.each(samples)('sample $key follows the contract', ({ response: r }) => {
+  expect(r.sample).toBe(true);
+  const sick = r.status === 'ok' && !r.disease.is_healthy;
+  expect(r.severity !== null).toBe(sick);
+  expect(r.advice !== null).toBe(sick);
+  if (r.status !== 'ok') expect([r.disease, r.top3]).toEqual([null, []]);
+  const items = [...(r.advice?.organic ?? []), ...(r.advice?.chemical ?? [])];
+  for (const item of items) expect([item.dose, item.interval]).toEqual([null, null]);
+});
+
+test('every text exists in Malayalam', () => {
+  for (const [key, value] of Object.entries(strings.ml)) {
+    for (const line of [value].flat()) expect(line, key).toMatch(/[\u0D00-\u0D7F]/);
+  }
+});
+
+describe('doses', () => {
+  const advice = (reviewed_by: string | null): Advice => ({
+    organic: [{ text: { en: 'ORGANIC', ml: 'ORGANIC' }, dose: 'TEST-DOSE-1', interval: null }],
+    chemical: [{ ingredient: 'TEST-CHEMICAL', dose: 'TEST-DOSE-2', interval: null, notes: null }],
+    safety: [],
+    source: { name: 'Source', edition: null, page_or_url: null },
+    review: { reviewed_by, review_date: null },
+  });
+
+  test('are hidden until a named expert has reviewed them', async () => {
+    const { container } = render(<AdviceCard advice={advice(null)} lang="en" intro="" />);
+    expect(container.textContent).not.toContain('TEST-DOSE');
+    await userEvent.click(screen.getByRole('button', { name: 'Chemical' }));
+    expect(container.textContent).not.toContain('TEST-');
+  });
+
+  test('are shown after review', async () => {
+    const { container } = render(<AdviceCard advice={advice('A named expert')} lang="en" intro="" />);
+    expect(container.textContent).toContain('TEST-DOSE-1');
+    await userEvent.click(screen.getByRole('button', { name: 'Chemical' }));
+    expect(container.textContent).toContain('TEST-DOSE-2');
+  });
+});
+
+describe('with a server address set', () => {
+  async function client(fetch: typeof globalThis.fetch) {
+    vi.stubEnv('VITE_API_URL', 'http://server.test/');
+    vi.stubGlobal('fetch', fetch);
+    vi.resetModules();
+    return import('../src/api/client');
+  }
+
+  test('the photo and crop are sent to /predict', async () => {
+    const fetch = vi.fn(async () => Response.json(samples[0].response));
+    const { predict } = await client(fetch as never);
+    await predict(new Blob(['x'], { type: 'image/jpeg' }), 'banana');
+    const [url, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://server.test/predict');
+    const form = init.body as FormData;
+    expect([...form.keys()]).toEqual(['image', 'crop']);
+    expect(form.get('crop')).toBe('banana');
+  });
+
+  test.each([
+    [Response.json({ error: { code: 'file_too_large', message: '' } }, { status: 413 }), 'file_too_large'],
+    [new Response('<h1>Bad gateway</h1>', { status: 502 }), 'server_error'],
+  ])('errors become codes the app can explain', async (response, code) => {
+    const { getClasses } = await client(async () => response);
+    await expect(getClasses()).rejects.toMatchObject({ code });
+  });
+
+  test('a lost connection has its own code', async () => {
+    const { getClasses } = await client(async () => {
+      throw new TypeError('Failed to fetch');
+    });
+    await expect(getClasses()).rejects.toMatchObject({ code: 'no_connection' });
+  });
+});
