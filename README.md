@@ -56,22 +56,29 @@ While the server runs, http://localhost:8000/docs lets you try each address by h
 ## Add the trained model
 
 1. Copy the finished training run (`config.yaml`, `class_index.json`, `best.pt`) to `models/banana/`, or `models/mango/` for mango.
-2. Add `temperature.json` and `threshold.json`, both found with the validation photos. Without them the server still runs, but warns that the confidence isn't reliable.
-3. Run `pip install -r api/requirements-model.txt` and start the server again.
+2. Run `pip install -r api/requirements-model.txt`.
+3. Set up the confidence score with the validation photos: `python -m src.calibrate models/banana --split data/splits/bananalsd.csv --raw data/raw/BananaLSD/OriginalSet`. It writes `temperature.json` and `threshold.json` (see below). Without them the server still runs, but warns that the confidence isn't reliable.
+4. Start the server again.
 
 The sample notice disappears, the heatmap becomes real Grad-CAM, and only crops with a trained model are offered. The Docker image needs the same packages and a `COPY models/ models/` line.
 
 To make heatmaps for the report: `python -m src.gradcam models/banana photo1.jpg photo2.jpg --out heatmaps.png`.
+
+## How the confidence score works
+
+1. The network gives every disease of the crop a raw score.
+2. The scores are divided by the **temperature** and turned into percentages that add up to 100% (softmax). The highest one is the confidence.
+3. If the confidence is below the **threshold**, the app says "not sure" and names no disease.
+
+`src/calibrate.py` finds both numbers on the validation photos. The temperature makes the percentages honest: of all answers given with 80%, about 8 in 10 should be right. The threshold is the lowest limit at which 95% of the answers still given are right (`--target` changes that). If no limit gets there, it stops and writes nothing.
+
+`calibration.json` keeps the measurements for the report: the gap between confidence and accuracy (ECE) before and after, the table behind it, and how the threshold trades answers for accuracy. Add `--test` once at the end to measure the same settings on the test photos. The confidence covers only diseases the model knows: a disease it never saw can still get a high percentage.
 
 ## Add reviewed advice
 
 Edit `kb/knowledge_base.json`. For each disease, fill in the options, then `source` (name, edition, page or link) and `review` (the expert's name and the date). Copy doses exactly from the source. Use `null` for anything you don't have.
 
 The server refuses to start if a chemical or dose has no full source and named reviewer.
-
-## Add the trained model
-
-Write a class like `StandIn` in `api/model.py` with `sample = False`, your version name and your measured threshold, and return it from `load_model`. The sample labels then disappear by themselves. Before that, check that it gives the same answers as the training code.
 
 ## Put it online
 

@@ -56,6 +56,11 @@ class TrainedRun:
         data = self.config["data"]
         self._prepare = build_transforms(False, data["image_size"], data["norm"])
 
+    def scores(self, photo: np.ndarray) -> np.ndarray:
+        """Only the scores (logits), without the heat."""
+        with torch.no_grad():
+            return self.model(self._prepare(Image.fromarray(photo))[None])[0].numpy()
+
     def explain(self, photo: np.ndarray, target: int | None = None) -> tuple[np.ndarray, np.ndarray | None]:
         """`photo` is height x width x 3 RGB numbers. It goes through the same steps as in testing."""
         logits, heat = explain(self.model, self._prepare(Image.fromarray(photo))[None], target)
