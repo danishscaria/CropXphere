@@ -1,16 +1,20 @@
-"""Finds the leaf in a photo and measures how much of it is damaged, using colour only.
+"""Finds the leaf in a photo and measures how much of it is damaged.
 
-Checked by eye on banana photos, but not yet measured against leaves marked by hand (experiment E6).
-Known weak spots: background that lies close to the leaf, or another leaf behind it, can be counted as leaf. Large dead
-areas at the edge of the photo can still be missed. A very grey or fully brown leaf can be rejected, while grass or a
-plain olive-grey surface can pass. A dark midrib counts as damage.
+MobileSAM cuts out the leaf (cutout.py). If it can't run, a simpler method with colour and GrabCut takes over.
+Damage is marked by colour. Checked by eye, but not yet measured against damage marked by hand (experiment E6).
+Known weak spots: a very grey or fully brown leaf can be rejected, while grass or a plain olive-grey surface can pass.
+A dark midrib counts as damage, and a damaged spot on the edge of the leaf can be cut off.
 """
+import logging
 from dataclasses import dataclass
 
 import cv2
 import numpy as np
 
+from . import cutout
 from .schemas import Severity
+
+log = logging.getLogger("uvicorn.error")
 
 WORK_SIDE = 512
 
@@ -25,9 +29,11 @@ CLEAR_GREEN_SHARE = 0.25
 # Lab colour space, where green is negative and red is positive.
 DAMAGE_STEP, DAMAGE_FRACTION = 8.0, 0.65
 
+GRID = (0.3, 0.5, 0.7)
 PART_SHARE = 0.10            # a green part this large, compared with the biggest, belongs to the leaf
 MIN_BACKGROUND_SHARE = 0.02  # with less than this around the leaf, there is no background to learn from
-MIN_LEAF_SHARE = 0.10  # the leaf must fill at least this much of the photo
+MIN_LEAF_SHARE = 0.05   # the leaf must fill at least this much of the photo
+MIN_GREEN_SHARE = 0.05  # and at least this much of the leaf must still be green
 
 # Placeholders until an agriculture expert confirms the scale for each crop (build spec, section 12).
 EARLY_BELOW, SEVERE_ABOVE = 10.0, 30.0
@@ -45,7 +51,16 @@ def _kernel(size: int) -> np.ndarray:
     return cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
 
 
-def _whole_leaf(small: np.ndarray, green: np.ndarray) -> np.ndarray:
+def _tidy(leaf: np.ndarray) -> np.ndarray:
+    """Drops loose specks and fills holes, because a hole inside the leaf is a spot that looked like background."""
+    outlines, _ = cv2.findContours(leaf, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
+    biggest = max((cv2.contourArea(o) for o in outlines), default=0)
+    tidy = np.zeros_like(leaf)
+    cv2.drawContours(tidy, [o for o in outlines if cv2.contourArea(o) >= PART_SHARE * biggest], -1, 1, cv2.FILLED)
+    return tidy
+
+
+def _by_colour(small: np.ndarray, green: np.ndarray) -> np.ndarray:
     """1 where the leaf is, including its dead and yellow parts.
 
     Green only shows roughly where the leaf is. A line drawn tightly around the green parts also takes in the dead
@@ -74,15 +89,52 @@ def _whole_leaf(small: np.ndarray, green: np.ndarray) -> np.ndarray:
                 3, cv2.GC_INIT_WITH_MASK)
     found = np.isin(guess, (cv2.GC_FGD, cv2.GC_PR_FGD)).astype(np.uint8)
 
-    # Spots can look like the background. A hole inside the leaf is a spot, so fill it.
-    outlines, _ = cv2.findContours(found, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-    keep = [o for o in outlines if cv2.contourArea(o) >= PART_SHARE * biggest]
-    leaf[:] = 0
-    cv2.drawContours(leaf, keep, -1, 1, cv2.FILLED)
-    return leaf
+    return _tidy(found)
 
 
-def inspect(photo: np.ndarray) -> LeafCheck:
+def _plant_colours(hsv: np.ndarray, green: np.ndarray) -> np.ndarray:
+    """True where the photo is green, yellow, brown or nearly black, so also on dead tissue. Paper and sky are not."""
+    hue, colour, light = cv2.split(hsv)
+    dead = ((hue < 40) | (hue > 150)) & (colour >= 40) & (light >= 20)
+    return (green > 0) | dead | (light < 60)
+
+
+def _points(plant: np.ndarray) -> np.ndarray:
+    """Nine points around the middle of the photo, without those on something that can't be a leaf."""
+    grid = np.array([(x, y) for y in GRID for x in GRID])
+    h, w = plant.shape
+    keep = np.array([plant[int(y * h), int(x * w)] for x, y in grid])
+    return grid[keep] if keep.any() else grid
+
+
+def _is_leaf(leaf: np.ndarray, green: np.ndarray) -> bool:
+    return leaf.mean() >= MIN_LEAF_SHARE and (green[leaf > 0] > 0).mean() >= MIN_GREEN_SHARE
+
+
+def _whole_leaf(photo: np.ndarray, small: np.ndarray, green: np.ndarray, plant: np.ndarray,
+                tap: tuple[float, float] | None) -> np.ndarray:
+    if (green > 0).mean() < MIN_LEAF_SHARE * MIN_GREEN_SHARE:
+        return np.zeros_like(green)  # not enough green for a leaf, whatever its outline
+    if sam := cutout.load():
+        try:
+            leaf = sam.cut_out(photo, np.array([tap]) if tap else _points(plant), plant)
+            # Smooth ragged edges and small bites, but don't let the edge of the photo eat into the leaf.
+            leaf = cv2.morphologyEx(leaf, cv2.MORPH_OPEN, _kernel(3), borderType=cv2.BORDER_REPLICATE)
+            leaf = _tidy(cv2.morphologyEx(leaf, cv2.MORPH_CLOSE, _kernel(15), borderType=cv2.BORDER_REPLICATE))
+            if tap:  # the farmer pointed at one leaf, so leave out any that lie apart from it
+                h, w = leaf.shape
+                _, pieces = cv2.connectedComponents(leaf)
+                leaf &= (pieces == pieces[int(tap[1] * h), int(tap[0] * w)]).astype(np.uint8)
+            # Nothing but paper or sky means that the background was cut out instead of the leaf.
+            if leaf.mean() >= MIN_LEAF_SHARE and plant[leaf > 0].mean() >= 0.1:
+                return leaf
+        except Exception:
+            log.exception("MobileSAM failed on this photo, so its leaf is cut out by colour only")
+    return _by_colour(small, green)
+
+
+def inspect(photo: np.ndarray, tap: tuple[float, float] | None = None) -> LeafCheck:
+    """`tap` is a point on the leaf, from 0 to 1 across and down the photo, if the farmer has shown it."""
     h, w = photo.shape[:2]
     scale = min(1.0, WORK_SIDE / max(h, w))
     small = cv2.resize(photo, (max(1, round(w * scale)), max(1, round(h * scale))), interpolation=cv2.INTER_AREA)
@@ -97,10 +149,8 @@ def inspect(photo: np.ndarray) -> LeafCheck:
         pale = cv2.inRange(hsv, PALE_LOW, PALE_HIGH)
         pale[redness > PALE_REDNESS] = 0
         green = cv2.morphologyEx(green | pale, cv2.MORPH_OPEN, _kernel(5))
-    leaf = _whole_leaf(small, green)
-
-    green_share = float((leaf & (green > 0)).mean())
-    is_leaf = green_share >= MIN_LEAF_SHARE
+    leaf = _whole_leaf(photo, small, green, _plant_colours(hsv, green), tap)
+    is_leaf = bool(leaf.any()) and _is_leaf(leaf, green)
 
     # Compare each part with the leaf's own green, because the same leaf looks grey in shade and bright in the sun.
     # Yellow halos around a spot count as damage.

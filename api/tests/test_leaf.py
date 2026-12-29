@@ -3,7 +3,9 @@ import cv2
 import numpy as np
 import pytest
 
-from api import leaf
+from api import cutout, leaf
+
+load = cutout.load.__wrapped__  # without the memory of the first call
 
 GREEN, BROWN, WALL = (80, 150, 70), (110, 65, 30), (215, 210, 200)
 
@@ -15,6 +17,16 @@ def drawn(damaged_share: float) -> np.ndarray:
         k = damaged_share ** 0.5
         cv2.ellipse(photo, (400, 300), (round(300 * k), round(200 * k)), 0, 0, 360, BROWN, -1)
     return photo
+
+
+@pytest.fixture(params=["mobile_sam", "colour_only"], autouse=True)
+def method(request, monkeypatch):
+    """Every test runs with MobileSAM, and with the simpler method that takes over when it can't run."""
+    if request.param == "colour_only":
+        monkeypatch.setattr(cutout, "load", lambda: None)
+    else:
+        assert cutout.load(), "MobileSAM could not be loaded"
+    return request.param
 
 
 @pytest.mark.parametrize("share, level", [(0, "early"), (0.05, "early"), (0.2, "moderate"), (0.45, "severe")])
@@ -61,3 +73,32 @@ def test_the_same_photo_gets_the_same_answer():
 
 def test_very_small_pictures_do_not_crash():
     leaf.inspect(np.full((1, 1, 3), GREEN, np.uint8))
+
+
+def test_the_tapped_leaf_is_the_one_measured(method):
+    if method == "colour_only":
+        pytest.skip("the simpler method doesn't use the tap")
+    photo = np.full((400, 800, 3), WALL, np.uint8)
+    for x in (200, 600):
+        cv2.ellipse(photo, (x, 200), (150, 110), 0, 0, 360, GREEN, -1)
+    for tap, on, off in (((0.25, 0.5), 200, 600), ((0.75, 0.5), 600, 200)):
+        found = leaf.inspect(photo, tap).leaf
+        scale = found.shape[1] / 800
+        row = round(200 * scale)
+        assert found[row, round(on * scale)] == 1 and found[row, round(off * scale)] == 0
+
+
+def test_a_crash_in_mobile_sam_falls_back_to_colour(monkeypatch):
+    class Broken:
+        def cut_out(self, *_):
+            raise RuntimeError("out of memory")
+
+    monkeypatch.setattr(cutout, "load", Broken)
+    assert abs(leaf.severity(leaf.inspect(drawn(0.2))).lesion_area_pct - 20) < 3
+
+
+def test_missing_model_files_are_not_fatal(tmp_path, monkeypatch):
+    with pytest.raises(Exception):
+        cutout.MobileSam(tmp_path)
+    monkeypatch.setattr(cutout, "FOLDER", tmp_path)
+    assert load() is None

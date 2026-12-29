@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { checkPhoto, checkSample, getClasses } from './api/client';
 import type { Sample } from './api/samples';
-import { ApiError, type ClassesResponse, type ErrorCode, type Lang, type PredictResponse } from './api/types';
+import { ApiError, type ClassesResponse, type ErrorCode, type Lang, type Point, type PredictResponse } from './api/types';
 import { About } from './components/About';
 import { Checking } from './components/Checking';
 import { History } from './components/History';
 import { Result, type Origin } from './components/Result';
 import { HelpCard, ScreenTitle, texts } from './components/shared';
 import { Start } from './components/Start';
-import { APP_NAME } from './config';
+import { APP_NAME, NO_SERVER } from './config';
 import { prepareImage } from './lib/image';
 import { addToHistory, clearHistory, loadHistory, loadLang, saveLang } from './lib/storage';
 import { useHash } from './lib/useHash';
 
 type Failure = { code: ErrorCode; retry: () => void };
-type Shown = { result: PredictResponse; origin: Origin };
+type Shown = { result: PredictResponse; origin: Origin; onTapLeaf?: (tap: Point) => void };
 
 export function App() {
   const [lang, setLang] = useState<Lang>(loadLang);
@@ -50,7 +50,7 @@ export function App() {
     };
   }, [shown]);
 
-  async function run(work: (signal: AbortSignal) => Promise<Shown>) {
+  async function run(work: (signal: AbortSignal) => Promise<Shown>, replace = false) {
     running.current?.abort();
     const control = new AbortController();
     running.current = control;
@@ -60,21 +60,27 @@ export function App() {
       const next = await work(control.signal);
       if (control.signal.aborted) return;
       setShown(next);
-      setHistory((list) => addToHistory(list, next.result));
+      setHistory((list) => addToHistory(list, next.result, replace));
       go('result');
     } catch (e) {
       if (control.signal.aborted) return;
-      setFailure({ code: codeOf(e), retry: () => run(work) });
+      setFailure({ code: codeOf(e), retry: () => run(work, replace) });
     }
     setChecking(false);
   }
 
   const onPhoto = (file: File, crop: string) =>
-    run(async (signal) => {
-      const image = await prepareImage(file);
-      const result = await checkPhoto(image, crop, signal);
-      return { result, origin: { from: 'photo', url: URL.createObjectURL(image) } };
-    });
+    run(async (signal) => check(await prepareImage(file), crop, signal));
+
+  async function check(image: Blob, crop: string, signal: AbortSignal, tap?: Point): Promise<Shown> {
+    const result = await checkPhoto(image, crop, signal, tap);
+    return {
+      result,
+      origin: { from: 'photo', url: URL.createObjectURL(image) },
+      // The same photo again, now with the leaf pointed out. It takes the first result's place in the history.
+      onTapLeaf: NO_SERVER ? undefined : (point) => run((s) => check(image, crop, s, point), true),
+    };
+  }
 
   const onSample = (sample: Sample) =>
     run(async (signal) => ({

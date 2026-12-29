@@ -75,6 +75,7 @@ The `Dockerfile` packs everything into one container that any Docker host can ru
 
 ## Known limits
 
-- The leaf check and severity use colour only. They were checked by eye on banana photos but **not measured against leaves marked by hand**. Grass, trees or a plain olive-grey surface can pass as a leaf, a very grey or fully brown leaf can be rejected, and background close to the leaf can be counted as damage.
+- The leaf is cut out by [MobileSAM](https://github.com/ChaoningZhang/MobileSAM), and damage is marked by colour. Both were checked by eye, but damage was **not measured against leaves marked by hand**. Grass, trees or a plain olive-grey surface can pass as a leaf, and a very grey, fully brown or almost fully diseased leaf can be rejected.
+- With MobileSAM the server needs about 500 MB of memory, and about a second for each photo without a GPU. If it can't run, the server logs it and uses a simpler colour method.
 - The severity bands are placeholders until an expert confirms them.
 - There is no limit on how often one person can send photos. Add one before sharing the address widely.

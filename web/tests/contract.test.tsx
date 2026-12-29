@@ -20,6 +20,7 @@ test.each(Object.entries(answers))('saved answer %s follows the contract', (_, r
   const sick = r.status === 'ok' && !r.disease.is_healthy;
   expect(r.severity !== null).toBe(sick);
   expect(r.advice !== null).toBe(sick);
+  expect(r.leaf_image !== null).toBe(sick);
   if (r.status !== 'ok') expect([r.disease, r.top3]).toEqual([null, []]);
   const items = [...(r.advice?.organic ?? []), ...(r.advice?.chemical ?? [])];
   for (const item of items) expect([item.dose, item.interval]).toEqual([null, null]);
@@ -73,6 +74,36 @@ describe('with a server address set', () => {
     const form = init.body as FormData;
     expect([...form.keys()]).toEqual(['image', 'crop']);
     expect(form.get('crop')).toBe('banana');
+  });
+
+  test('tapping the leaf checks the same photo again with that point', async () => {
+    const fetch = vi.fn(async (url: string) =>
+      Response.json(String(url).endsWith('/classes') ? saved.classes : answers.banana_leaf_spot),
+    );
+    await client(fetch as never);
+    vi.doMock('../src/lib/image', () => ({ prepareImage: async (f: File) => f }));
+    localStorage.clear();
+    window.location.hash = '';
+    window.scrollTo = () => {};
+    URL.createObjectURL = () => 'blob:test';
+    URL.revokeObjectURL = () => {};
+    const { App } = await import('../src/App');
+    const { createElement } = await import('react');
+    const testing = await import('@testing-library/react');
+    const user = userEvent.setup();
+    testing.render(createElement(App));
+    const t = strings.en;
+    await user.click(await testing.screen.findByRole('button', { name: 'Banana' }));
+    await user.upload(testing.screen.getByLabelText(t.fromGallery), new File(['x'], 'leaf.jpg', { type: 'image/jpeg' }));
+    await user.click(await testing.screen.findByRole('button', { name: t.leafWrong }));
+    const photo = testing.screen.getByRole('button', { name: t.tapLeaf });
+    photo.getBoundingClientRect = () => ({ left: 100, top: 50, width: 200, height: 400 }) as DOMRect;
+    testing.fireEvent.click(photo, { clientX: 150, clientY: 250, detail: 1 });
+    await testing.screen.findByRole('button', { name: t.leafWrong });
+    const form = (fetch.mock.calls.at(-1) as unknown as [string, RequestInit])[1].body as FormData;
+    expect([form.get('leaf_x'), form.get('leaf_y'), form.get('crop')]).toEqual(['0.2500', '0.5000', 'banana']);
+    expect(JSON.parse(localStorage.getItem('cropxphere.history.v1')!)).toHaveLength(1);
+    testing.cleanup();
   });
 
   test.each([

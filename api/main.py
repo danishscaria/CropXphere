@@ -13,7 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import heatmap, knowledge, leaf
+from . import cutout, heatmap, knowledge, leaf
 from .db import Database
 from .model import Model, load_model
 from .photo import MAX_BYTES, PhotoError, read_photo
@@ -40,6 +40,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         app.state.db = Database(settings.database_url)
+        cutout.load()  # now, so that the first farmer doesn't wait for it
         yield
         app.state.db.close()
 
@@ -66,6 +67,8 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
         fields = {str(x["loc"][-1]) for x in e.errors()}
         if "image" in fields:
             return error(400, "invalid_image", "Send the photo as a file in the form field 'image'")
+        if "crop" not in fields:
+            return error(422, "invalid_point", "leaf_x and leaf_y go together, and each is from 0 to 1")
         return error(422, "unknown_crop", "Send the crop id in the form field 'crop'")
 
     @app.exception_handler(Exception)
@@ -85,15 +88,20 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
         image: UploadFile = File(description="JPG or PNG, at most 8 MB"),
         crop: str = Form(description="A crop id from /classes"),
         sample_answer: str | None = Form(None, description="Stand-in model only: the class id to answer, or 'uncertain'"),
+        leaf_x: float | None = Form(None, ge=0, lt=1, description="Where the farmer tapped the leaf, from the left"),
+        leaf_y: float | None = Form(None, ge=0, lt=1, description="Where the farmer tapped the leaf, from the top"),
     ) -> PredictResponse:
         started = time.perf_counter()
         chosen = kb.crop(crop)
         if chosen is None:
             raise PhotoError(422, "unknown_crop", f"Unknown crop: {crop[:40]!r}")
+        if (leaf_x is None) != (leaf_y is None):
+            raise PhotoError(422, "invalid_point", "leaf_x and leaf_y go together, and each is from 0 to 1")
+        tap = None if leaf_x is None else (leaf_x, leaf_y)
         data = image.file.read()
         photo = read_photo(data)
 
-        answer = check_photo(photo, chosen, sample_answer)
+        answer = check_photo(photo, chosen, sample_answer, tap)
 
         try:
             app.state.db.add(
@@ -112,9 +120,9 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
             log.exception("The check could not be written to the log")  # the farmer still gets the answer
         return answer
 
-    def check_photo(photo, chosen, sample_answer) -> PredictResponse:
+    def check_photo(photo, chosen, sample_answer, tap) -> PredictResponse:
         base = {"sample": model.sample, "model_version": model.version, "crop": chosen}
-        check = leaf.inspect(photo)
+        check = leaf.inspect(photo, tap)
         if not check.is_leaf:
             return PredictResponse(status="not_a_leaf", **base)
 
@@ -132,6 +140,7 @@ def create_app(settings: Settings | None = None, model: Model | None = None) -> 
         )
         if not disease.is_healthy:
             answer.severity = leaf.severity(check)
+            answer.leaf_image = heatmap.leaf_layer(check.leaf, check.damage)
             answer.gradcam_image = None if found.heat is None else heatmap.to_png_base64(found.heat)
             answer.advice = kb.advice_to_show(top_id)
         return answer

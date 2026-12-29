@@ -6,6 +6,7 @@ python-multipart==0.0.37
 SQLAlchemy==2.1.10
 numpy==2.6.0
 opencv-python-headless==5.1.0.95
+onnxruntime==1.32.0
 pillow==13.0.0
 # Only needed to run the tests
 pytest==9.2.0

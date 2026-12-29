@@ -31,6 +31,13 @@ def test_disease_found(client, leaf_photo):
     assert len(body["top3"]) == 3 and body["gradcam_image"] and body["advice"]["safety"]
 
 
+def test_a_tap_on_the_leaf_is_accepted_and_a_bad_one_is_not(client, leaf_photo):
+    assert send(client, leaf_photo, leaf_x="0.5", leaf_y="0.5").json()["leaf_image"]
+    for bad in ({"leaf_x": "0.5"}, {"leaf_x": "0.5", "leaf_y": "1.5"}, {"leaf_x": "nan", "leaf_y": "0.5"}):
+        r = send(client, leaf_photo, **bad)
+        assert (r.status_code, r.json()["error"]["code"]) == (422, "invalid_point")
+
+
 def test_healthy_leaf_has_no_severity_heatmap_or_advice(client, leaf_photo):
     body = send(client, leaf_photo, sample_answer="banana_healthy").json()
     assert body["status"] == "ok" and body["disease"]["is_healthy"]

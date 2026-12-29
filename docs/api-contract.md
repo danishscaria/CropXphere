@@ -14,6 +14,7 @@ The same shapes are written in `api/schemas.py` for the server and `web/src/api/
 | `cause_type` added | Two MangoLeafBD classes, Cutting Weevil and Gall Midge, are pest damage, not diseases. |
 | `advice.review` added | The app hides doses until a named expert has reviewed them. |
 | `sample` added | A made-up answer can never be mistaken for a real one. |
+| `leaf_image`, `leaf_x`, `leaf_y` added | The farmer can see which part was taken as the leaf, and point at the leaf if it is wrong. |
 | One error format | The app can explain what went wrong in either language. |
 | The app doesn't call `GET /history` | See "History" below. |
 
@@ -71,6 +72,7 @@ Request, as `multipart/form-data`:
 |---|---|---|
 | `image` | yes | JPG or PNG, at most 8 MB |
 | `crop` | yes | a crop `id` from `GET /classes` |
+| `leaf_x`, `leaf_y` | no | Where the farmer tapped the leaf, from 0 up to 1 across and down the photo. Send both or neither |
 | `sample_answer` | no | Only for the stand-in model: the class `id` to answer, or `uncertain`. The app's sample buttons use it. A trained model ignores it |
 
 The app shrinks photos to at most 1600 pixels on the long side and saves them again as JPG before sending. That also removes the GPS location. The server must still remove EXIF data itself, because other programs can call it.
@@ -92,6 +94,7 @@ Response, status 200:
   "confidence": 0.88,
   "top3": [ { "id": "banana_sigatoka", "name": { "en": "…", "ml": "…" }, "confidence": 0.88 } ],
   "severity": { "level": "early", "lesion_area_pct": 6.0, "scale_confirmed": false },
+  "leaf_image": "base64 PNG",
   "gradcam_image": "base64 PNG",
   "advice": {
     "organic":  [ { "text": { "en": "…", "ml": "…" }, "dose": null, "interval": null } ],
@@ -112,6 +115,7 @@ Response, status 200:
 | `confidence` | filled | filled | filled | `null` |
 | `top3` | filled | filled | `[]` | `[]` |
 | `severity` | filled, or `null` if it couldn't be measured | `null` | `null` | `null` |
+| `leaf_image` | filled | `null` | `null` | `null` |
 | `gradcam_image` | filled or `null` | `null` | `null` | `null` |
 | `advice` | filled or `null` | `null` | `null` | `null` |
 
@@ -120,6 +124,7 @@ For "Not sure", the server must not send its guess. A farmer who sees a name may
 ### Rules for single fields
 
 - **`confidence`** is from 0 to 1, after temperature scaling. The app shows it as a percentage.
+- **`leaf_image`** is dark over everything that was not taken as leaf and pink over the damage, on a transparent background. It is stretched over the whole photo. If it looks wrong, the app sends the photo again with `leaf_x` and `leaf_y`.
 - **`gradcam_image`** is only the heat colours on a transparent background, not blended with the photo. It covers the whole photo, so the app stretches it over the picture. This matches `Resize(224, 224)`, which squeezes the whole photo and doesn't crop it.
 - **`severity.scale_confirmed`** stays `false` until an agriculture expert confirms the bands for that crop. While it is `false`, the app says the bands are placeholders.
 - **`advice.*.dose`** and **`interval`** are copied exactly from the official source, or `null`. Never write a guess, "TODO" or an empty string here.
@@ -141,6 +146,7 @@ Any status other than 200 has this body:
 | 413 | `file_too_large` | Over 8 MB |
 | 415 | `unsupported_type` | Not JPG or PNG |
 | 422 | `unknown_crop` | `crop` is missing or not in `GET /classes` |
+| 422 | `invalid_point` | Only one of `leaf_x` and `leaf_y`, or a value outside 0 to 1 |
 | 500 | `server_error` | Anything else |
 
 

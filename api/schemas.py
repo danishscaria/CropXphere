@@ -96,12 +96,14 @@ class PredictResponse(Strict):
     confidence: float | None = None
     top3: list[Candidate] = []
     severity: Severity | None = None
+    leaf_image: str | None = None
     gradcam_image: str | None = None
     advice: Advice | None = None
 
 
 class ErrorBody(Strict):
-    code: Literal["invalid_image", "file_too_large", "unsupported_type", "unknown_crop", "server_error"]
+    code: Literal["invalid_image", "file_too_large", "unsupported_type", "unknown_crop", "invalid_point",
+                  "server_error"]
     message: str
 
 

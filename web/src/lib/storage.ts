@@ -42,14 +42,14 @@ export function loadHistory(): HistoryEntry[] {
   }
 }
 
-/** Keeps the answer but not the photo or the heatmap. */
-export function addToHistory(list: HistoryEntry[], result: PredictResponse): HistoryEntry[] {
+/** Keeps the answer but not the photo or the pictures made from it. `replace` drops the newest entry first. */
+export function addToHistory(list: HistoryEntry[], result: PredictResponse, replace = false): HistoryEntry[] {
   const entry: HistoryEntry = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     at: new Date().toISOString(),
-    result: { ...result, gradcam_image: null },
+    result: { ...result, leaf_image: null, gradcam_image: null } as PredictResponse,
   };
-  const next = [entry, ...list].slice(0, MAX_ENTRIES);
+  const next = [entry, ...list.slice(replace ? 1 : 0)].slice(0, MAX_ENTRIES);
   write(HISTORY_KEY, JSON.stringify(next));
   return next;
 }

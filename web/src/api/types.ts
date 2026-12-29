@@ -37,6 +37,12 @@ export interface Advice {
   review: { reviewed_by: string | null; review_date: string | null };
 }
 
+/** Where the farmer tapped the leaf, from 0 to 1 across and down the photo. */
+export interface Point {
+  x: number;
+  y: number;
+}
+
 interface Common {
   sample: boolean;
   model_version: string;
@@ -49,6 +55,8 @@ export interface OkResult extends Common {
   confidence: number;
   top3: { id: string; name: Text; confidence: number }[];
   severity: Severity | null;
+  /** See-through picture: dark over what isn't the leaf, pink over the damage. */
+  leaf_image: string | null;
   gradcam_image: string | null;
   advice: Advice | null;
 }
@@ -57,6 +65,7 @@ interface NoAnswer extends Common {
   disease: null;
   top3: [];
   severity: null;
+  leaf_image: null;
   gradcam_image: null;
   advice: null;
 }
@@ -78,6 +87,7 @@ export type ServerErrorCode =
   | 'file_too_large'
   | 'unsupported_type'
   | 'unknown_crop'
+  | 'invalid_point'
   | 'server_error';
 
 /** `no_connection` is raised by the app itself when the server can't be reached. */
