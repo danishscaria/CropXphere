@@ -1,3 +1,11 @@
 __pycache__/
 .pytest_cache/
 .venv/
+
+# Photos and trained models are too large for the repository
+data/raw/*
+!data/raw/.gitkeep
+*.pt
+*.pth
+results/smoke_synthetic*/
+data/splits/mangoleafbd_near_duplicates.csv

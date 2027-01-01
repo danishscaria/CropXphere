@@ -36,7 +36,9 @@ phone or browser  ->  FastAPI server (api/)  ->  leaf check -> model -> severity
 | `web/` | The app the farmer sees (React). See [web/README.md](web/README.md) |
 | `api/` | The server (FastAPI) and the database |
 | `kb/` | The advice file and its checker |
-| `src/` | The disease model and Grad-CAM. The rest of the training code is still to come |
+| `src/` | The disease model, its training code, and Grad-CAM |
+| `configs/` | One settings file for each training setup |
+| `data/splits/` | Which photo is for training, validation or testing. The photos themselves are not in the repository |
 | `docs/` | [The format](docs/api-contract.md) the app and server use to talk |
 
 ## Useful commands
@@ -48,10 +50,61 @@ phone or browser  ->  FastAPI server (api/)  ->  leaf check -> model -> severity
 | `python -m kb.validate` | Checks the advice file. The server won't start if this fails |
 | `python -m kb.validate --release` | Also lists every disease that still needs reviewed advice |
 | `python -m pytest api` | Tests the server |
+| `python -m pytest tests` | Tests the data and training code |
 | `cd web`, then `npm test` | Tests the app |
 | `python -m api.make_samples` | Updates the saved sample answers after changing the format or the advice file |
 
 While the server runs, http://localhost:8000/docs lets you try each address by hand.
+
+## Get the photos and train
+
+```
+pip install -r requirements.txt
+python -m src.download banana mango
+python -m src.train --config configs/hybrid.yaml --run-id banana
+python -m src.train --config configs/hybrid.yaml --run-id mango --set data.raw_dir=data/raw/MangoLeafBD data.split_csv=data/splits/mangoleafbd.csv
+```
+
+With an NVIDIA card, first install torch and torchvision with the CUDA command from [pytorch.org](https://pytorch.org/get-started/locally/). If the card runs out of memory, add `data.batch_size=16 train.accum_steps=2` after `--set`. Each run is saved in `results/<run-id>/`. `python -m pytest tests` checks the data and training code.
+
+| Crop | Dataset | Photos | Classes | Train / validation / test | Licence |
+|---|---|---|---|---|---|
+| Banana | [BananaLSD](https://data.mendeley.com/datasets/9tb7k297ff/1) | 937 | 4 | 656 / 93 / 188 | CC BY 4.0 |
+| Mango | [MangoLeafBD](https://data.mendeley.com/datasets/hxsnvwty3r/1) | 4,000 | 8 | 2,815 / 403 / 782 | CC BY-NC 3.0, no commercial use |
+
+### What to know about these photos
+
+**The same leaf appears many times.** With a plain random split, a photo of the same leaf would be in the training set for about 47% of banana and 74% of mango test photos (average of 20 random splits). `src/near_duplicates.py` finds such photos, and our splits keep them together. Mango photos taken within 10 seconds of each other are kept together too.
+
+| Groups that stay together | All | Train | Validation | Test |
+|---|---|---|---|---|
+| Banana: cordana | 31 | 14 | 6 | 11 |
+| Banana: healthy | 77 | 44 | 13 | 20 |
+| Banana: pestalotiopsis | 130 | 78 | 17 | 35 |
+| Banana: sigatoka | 373 | 231 | 47 | 95 |
+| Mango: Anthracnose | 60 | 29 | 13 | 18 |
+| Mango: Bacterial Canker | 17 | 9 | 1 | 7 |
+| Mango: Cutting Weevil | 34 | 15 | 9 | 10 |
+| Mango: Die Back | 59 | 25 | 15 | 19 |
+| Mango: Gall Midge | 11 | 3 | 3 | 5 |
+| Mango: Healthy | 71 | 26 | 21 | 24 |
+| Mango: Powdery Mildew | 11 | 2 | 3 | 6 |
+| Mango: Sooty Mould | 16 | 6 | 4 | 6 |
+
+A mango group can hold several leaves photographed right after each other. Links were checked by eye on samples, not one by one.
+
+**In mango, the table gives the disease away.** Each disease was photographed on its own kind of table. A simple model that sees only the four corners of a mango photo names the right disease for 72% of the validation photos. Always guessing the largest class gives 16%. High accuracy on MangoLeafBD therefore doesn't show that a model looks at the leaf. Test on your own photos, and with the background hidden, before claiming anything.
+
+**Some banana labels disagree.** The same picture is labelled both `healthy/122` and `pestalotiopsis/78`, and one leaf both `cordana/129` and `sigatoka/139` to `141`. An expert should decide.
+
+The splits were made with these commands. The mango one takes about 15 minutes. Running the banana one again gave exactly the same files; the mango one was run once with these settings:
+
+```
+python -m src.data --raw data/raw/BananaLSD/OriginalSet --out data/splits/bananalsd.csv
+python -m src.data --raw data/raw/MangoLeafBD --out data/splits/mangoleafbd.csv --burst-seconds 10 --leaf-only
+```
+
+`results/smoke_banana_random_init` is a three-round check that the code runs, from random weights. It is not a result.
 
 ## Add the trained model
 

@@ -1,0 +1,15 @@
+# Versions verified together on Python 3.13 (CPU container), 29 Dec 2026.
+# On a GPU machine install torch/torchvision with the CUDA command from pytorch.org.
+torch==2.16.0
+torchvision==0.29.2
+scikit-learn==1.10.0
+numpy==2.6.0
+pandas==3.1.2
+matplotlib==3.11.2
+opencv-python-headless==5.1.0.95
+pillow==13.0.0
+pyyaml==6.0.5
+tqdm==4.70.2
+pytest==9.2.0
+# Later milestones (not installed or tested yet):
+# seaborn pytorch-grad-cam fastapi uvicorn[standard] python-multipart sqlalchemy
