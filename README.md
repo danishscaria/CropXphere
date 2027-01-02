@@ -58,6 +58,10 @@ While the server runs, http://localhost:8000/docs lets you try each address by h
 
 ## Get the photos and train
 
+**Without a graphics card:** open [the notebook in Google Colab](https://colab.research.google.com/github/danishscaria/CropXphere/blob/main/notebooks/train_on_colab.ipynb) and follow its steps. It keeps its progress in your Google Drive, so training goes on if the session stops.
+
+**On your own computer:**
+
 ```
 pip install -r requirements.txt
 python -m src.download banana mango
@@ -65,7 +69,7 @@ python -m src.train --config configs/hybrid.yaml --run-id banana
 python -m src.train --config configs/hybrid.yaml --run-id mango --set data.raw_dir=data/raw/MangoLeafBD data.split_csv=data/splits/mangoleafbd.csv
 ```
 
-With an NVIDIA card, first install torch and torchvision with the CUDA command from [pytorch.org](https://pytorch.org/get-started/locally/). If the card runs out of memory, add `data.batch_size=16 train.accum_steps=2` after `--set`. Each run is saved in `results/<run-id>/`. `python -m pytest tests` checks the data and training code.
+With an NVIDIA card, first install torch and torchvision with the CUDA command from [pytorch.org](https://pytorch.org/get-started/locally/). If the card runs out of memory, add `data.batch_size=16 train.accum_steps=2` after `--set`. Each run is saved in `results/<run-id>/`. If training was cut off, give the same command with `--resume`. `python -m pytest tests` checks the data and training code.
 
 | Crop | Dataset | Photos | Classes | Train / validation / test | Licence |
 |---|---|---|---|---|---|
@@ -93,7 +97,7 @@ With an NVIDIA card, first install torch and torchvision with the CUDA command f
 
 A mango group can hold several leaves photographed right after each other. Links were checked by eye on samples, not one by one.
 
-**In mango, the table gives the disease away.** Each disease was photographed on its own kind of table. A simple model that sees only the four corners of a mango photo names the right disease for 72% of the validation photos. Always guessing the largest class gives 16%. High accuracy on MangoLeafBD therefore doesn't show that a model looks at the leaf. Test on your own photos, and with the background hidden, before claiming anything.
+**In mango, the table gives the disease away.** Each disease was photographed on its own kind of table. A simple model that sees only the four corners of a mango photo names the right disease for 72% of the validation photos. Always guessing the largest class gives 16%. High accuracy on MangoLeafBD therefore doesn't show that a model looks at the leaf. Test on your own photos, and with the background hidden, before claiming anything. `python -m src.background_test results/mango` does the second.
 
 **Some banana labels disagree.** The same picture is labelled both `healthy/122` and `pestalotiopsis/78`, and one leaf both `cordana/129` and `sigatoka/139` to `141`. An expert should decide.
 

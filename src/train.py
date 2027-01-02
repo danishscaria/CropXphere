@@ -1,5 +1,9 @@
-"""python -m src.train --config configs/hybrid.yaml [--run-id NAME] [--set train.epochs=3 ...]"""
-import argparse, math, time
+"""python -m src.train --config configs/hybrid.yaml [--run-id NAME] [--set train.epochs=3 ...]
+
+Progress is saved after every epoch in <out>/<run-id>/last.pt. If training was cut off, give the same command with
+--resume: it goes on after the last finished epoch, and does nothing if the run was already complete.
+"""
+import argparse, json, math, os, time
 from pathlib import Path
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -52,9 +56,23 @@ def run_epoch(model, loader, loss_fn, device, opt=None, scaler=None, amp=False, 
     return total / n, correct / n
 
 
-def train(cfg, run_id):
-    run = Path("results") / run_id
-    run.mkdir(parents=True, exist_ok=False)
+def save_atomic(obj, path):
+    """A stop halfway through saving must not leave a broken file."""
+    tmp = path.with_suffix(".tmp")
+    torch.save(obj, tmp); os.replace(tmp, path)
+
+
+def train(cfg, run_id, out="results", resume=False):
+    run = Path(out) / run_id
+    if resume and (run / "metrics.json").exists():
+        print(f"{run} is already complete")
+        return json.loads((run / "metrics.json").read_text())
+    last = run / "last.pt"
+    if run.exists() and not resume:
+        raise FileExistsError(f"{run} exists. Use --resume to go on with it, or another --run-id")
+    if last.exists() and yaml.safe_load((run / "config.yaml").read_text()) != cfg:
+        raise ValueError(f"{run} was started with other settings. Use another --run-id")
+    run.mkdir(parents=True, exist_ok=True)
     set_seed(cfg["seed"])
     device = "cuda" if torch.cuda.is_available() else "cpu"
     d, t = cfg["data"], cfg["train"]
@@ -77,7 +95,18 @@ def train(cfg, run_id):
     scaler = torch.amp.GradScaler(device, enabled=amp)
     loss_fn = nn.CrossEntropyLoss(label_smoothing=t["label_smoothing"])
     hist, best, best_epoch = [], -math.inf, 0
-    for ep in range(1, t["epochs"] + 1):
+    if last.exists():
+        # The shuffling differs from a run without a stop, so the numbers can differ slightly too.
+        state = torch.load(last, map_location=device, weights_only=True)
+        model.load_state_dict(state["model"]); opt.load_state_dict(state["opt"]); scaler.load_state_dict(state["scaler"])
+        if sched:
+            sched.load_state_dict(state["sched"])
+        hist, best, best_epoch = state["hist"], state["best"], state["best_epoch"]
+        set_seed(cfg["seed"] + len(hist))
+        print(f"going on after epoch {len(hist)}")
+    for ep in range(len(hist) + 1, t["epochs"] + 1):
+        if t["early_stop_patience"] and hist and hist[-1]["epoch"] - best_epoch >= t["early_stop_patience"]:
+            print("early stop"); break
         t0 = time.time()
         tl, ta = run_epoch(model, loaders["train"], loss_fn, device, opt, scaler, amp, t["accum_steps"])
         vl, va = run_epoch(model, loaders["val"], loss_fn, device, amp=amp)
@@ -87,9 +116,9 @@ def train(cfg, run_id):
         print(" ".join(f"{k}={v:.4f}" if isinstance(v, float) else f"{k}={v}" for k, v in hist[-1].items()), flush=True)
         if va > best:
             best, best_epoch = va, ep
-            torch.save(model.state_dict(), run / "best.pt")
-        elif t["early_stop_patience"] and ep - best_epoch >= t["early_stop_patience"]:
-            print("early stop"); break
+            save_atomic(model.state_dict(), run / "best.pt")
+        save_atomic({"model": model.state_dict(), "opt": opt.state_dict(), "scaler": scaler.state_dict(),
+                     "sched": sched.state_dict() if sched else None, "hist": hist, "best": best, "best_epoch": best_epoch}, last)
     h = pd.DataFrame(hist)
     fig, ax = plt.subplots(1, 2, figsize=(9, 3.5))
     for a, k in zip(ax, ("loss", "acc")):
@@ -99,6 +128,7 @@ def train(cfg, run_id):
     metrics = {"run_id": run_id, "git_hash": git_hash(), "seed": cfg["seed"], "device": device, "params_total": total,
                "params_trainable": trainable, "best_epoch": best_epoch, "best_val_acc": best, "history": hist, "test": evaluate_run(run)}
     save_json(metrics, run / "metrics.json")
+    last.unlink(missing_ok=True)
     print(f"test accuracy={metrics['test']['accuracy']:.4f} macro_f1={metrics['test']['macro_f1']:.4f} -> {run}")
     return metrics
 
@@ -106,5 +136,6 @@ def train(cfg, run_id):
 if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--config", required=True); a.add_argument("--run-id"); a.add_argument("--set", nargs="*", default=[])
+    a.add_argument("--out", default="results"); a.add_argument("--resume", action="store_true")
     a = a.parse_args()
-    train(load_config(a.config, a.set), a.run_id or f"{Path(a.config).stem}_{time.strftime('%Y%m%d_%H%M%S')}")
+    train(load_config(a.config, a.set), a.run_id or f"{Path(a.config).stem}_{time.strftime('%Y%m%d_%H%M%S')}", a.out, a.resume)
