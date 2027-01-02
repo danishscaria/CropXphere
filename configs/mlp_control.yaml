@@ -1,0 +1,26 @@
+seed: 42
+data: {dataset: bananalsd, raw_dir: data/raw/BananaLSD/OriginalSet, split_csv: data/splits/bananalsd.csv, image_size: 224, batch_size: 32, num_workers: 4, norm: imagenet, augment: standard}
+model:
+  backbone: densenet121
+  pretrained: true
+  freeze_until: denseblock2        # trains denseblock3, transition3, denseblock4, norm5
+  freeze_bn_eval: true             # frozen blocks stay in eval mode (compare on validation)
+  head: mlp_control            # hidden width chosen to match the ViT head parameter count
+  patch_embed: paper_conv7x7       # paper_conv7x7 | pointwise_depthwise
+  vit_dim: 64
+  heads: 2
+  mlp_dim: 128
+  fuse_dim: 128
+  hidden: 512
+  dropout: 0.3
+train:
+  epochs: 25
+  lr_head: 1.0e-3
+  lr_backbone: 1.0e-4
+  weight_decay: 1.0e-2
+  label_smoothing: 0.1
+  scheduler: cosine                # cosine | constant
+  weighted_sampler: false
+  accum_steps: 1                   # use batch_size 16 + accum_steps 2 if the GPU runs out of memory
+  amp: true
+  early_stop_patience: 6
